@@ -18,7 +18,7 @@ export default function Home() {
   async function send(value=prompt) {
     const text=value.trim(); if(!text || busy) return;
     setPrompt(text); setAnswer(""); setError(""); setBusy(true);
-    try { const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text})}); const data=await res.json(); if(!res.ok) throw new Error(data.error||"Something went wrong"); setAnswer(data.text||"No response received."); }
+    try { const res=await fetch("https://emp-ai-engine.youssefalimf2010.workers.dev/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text})}); const data=await res.json(); if(!res.ok) throw new Error(data.error||"Something went wrong"); setAnswer(data.text||"No response received."); }
     catch(e) { setError(e instanceof Error?e.message:"Unable to reach EMP AI."); }
     finally { setBusy(false); }
   }
@@ -49,7 +49,7 @@ export default function Home() {
           {!answer&&!busy&&<><div className="suggestion-heading">A GOOD PLACE TO START <span/></div><div className="suggestions">{suggestions.map((s,i)=><button className="suggestion" key={s.title} onClick={()=>send(["Help me understand a document and extract its key ideas.","Analyze an image and explain what it shows.","Help me build a small software project step by step.","Research an interesting topic and compare different perspectives."][i])}><span className="suggestion-icon">{s.icon}</span><span><b>{s.title}</b><small>{s.desc}</small></span><ArrowUp size={15} className="suggestion-arrow"/></button>)}</div></>}
           <div className="capabilities"><span><Sparkles size={14}/> Thoughtful by design</span><i/><span><Layers3 size={14}/> Multimodal workspace</span><i/><span><Zap size={14}/> Built to move ideas forward</span></div>
         </div>
-        <footer className="footer"><span>© 2026 EMP AI</span><span>Intelligence, in every form.</span><a href="mailto:hello@empai.example">Contact</a></footer>
+        <footer className="footer"><span>© 2026 EMP AI</span><span>Intelligence, in every form.</span><span>Developed by Youssef Ali</span><a href="mailto:hello@empai.example">Contact</a></footer>
       </div>
     </section>
   </main>;
