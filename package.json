@@ -2,34 +2,24 @@
   "name": "emp-ai",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "dev:vinext": "vite dev --port 3001",
-    "build:vinext": "vite build",
-    "preview:vinext": "vite preview",
-    "deploy:vinext": "vinext-cloudflare deploy"
+    "deploy": "wrangler pages deploy out --project-name emp-ai --branch main"
   },
   "dependencies": {
     "next": "^15.2.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "lucide-react": "^0.468.0",
-    "vinext": "1.4.8",
-    "react-server-dom-webpack": "19.0.0",
-    "@vinext/cloudflare": "1.5.1"
+    "lucide-react": "^0.468.0"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "typescript": "^5.8.2",
-    "vite": "8.4.2",
-    "@vitejs/plugin-rsc": "0.5.41",
-    "@cloudflare/vite-plugin": "2.0.1",
-    "cf": "1.0.0-rc.9"
+    "wrangler": "4.171.1"
   }
 }
