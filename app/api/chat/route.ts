@@ -12,9 +12,9 @@ const agents = {
 type AgentId = keyof typeof agents;
 
 export async function POST(request: Request) {
-  let body: { message?: unknown; messages?: unknown; agent?: unknown };
+  let body: { message?: unknown; messages?: unknown; agent?: unknown; images?: unknown; fileText?: unknown };
   try {
-    body = await request.json() as { message?: unknown; messages?: unknown; agent?: unknown };
+    body = await request.json() as { message?: unknown; messages?: unknown; agent?: unknown; images?: unknown; fileText?: unknown };
   } catch {
     return Response.json({ error: "Invalid request body." }, { status: 400 });
   }
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     const upstream = await fetch(engineUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Origin": "https://emp-ai-eight.vercel.app" },
-      body: JSON.stringify({ message, messages: history, agent }),
+      body: JSON.stringify({ message, messages: history, agent, images: Array.isArray(body.images) ? body.images.slice(0, 4) : [], fileText: typeof body.fileText === "string" ? body.fileText.slice(0, 18000) : "" }),
       cache: "no-store",
       signal: AbortSignal.timeout(55000)
     });
