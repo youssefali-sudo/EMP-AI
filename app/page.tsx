@@ -18,7 +18,7 @@ export default function Home() {
   async function send(value=prompt) {
     const text=value.trim(); if(!text || busy) return;
     setPrompt(text); setAnswer(""); setError(""); setBusy(true);
-    try { const res=await fetch("https://emp-ai-engine.youssefalimf2010.workers.dev/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text})}); const data=await res.json(); if(!res.ok) throw new Error(data.error||"Something went wrong"); setAnswer(data.text||"No response received."); }
+    try { const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text})}); const data=await res.json(); if(!res.ok) throw new Error(data.error||"Something went wrong"); setAnswer(data.text||"No response received."); }
     catch(e) { setError(e instanceof Error?e.message:"Unable to reach EMP AI."); }
     finally { setBusy(false); }
   }
