@@ -57,3 +57,18 @@
 .auth-message{margin:12px 0;padding:10px 12px;border-radius:9px;background:#fff7ed;color:#9a3412;font-size:11px;line-height:1.5}
 .auth-config-note{display:block;margin-top:12px;color:#b45309;text-align:center;font-size:10px}
 @media(max-width:650px){.agent-bar{flex-wrap:wrap}.agent-bar small{width:100%;padding-left:2px}.auth-modal{padding:25px 21px}}
+
+
+.history-search{display:flex;align-items:center;gap:7px;margin:0 2px 9px;padding:8px 9px;border:1px solid #edf0f5;border-radius:8px;color:#94a3b8;background:#fff}
+.history-search input{min-width:0;width:100%;border:0;outline:0;background:transparent;color:#334155;font:inherit;font-size:10px}
+.history-search:focus-within{border-color:#9dbcf5;box-shadow:0 0 0 3px #2563eb0c}
+.conversation-toolbar{display:flex;align-items:center;justify-content:space-between;margin:0 0 20px;padding:0 0 12px;border-bottom:1px solid #f0f2f6;color:#94a3b8;font-size:10px}
+.conversation-toolbar button,.message-actions button{display:inline-flex;align-items:center;gap:6px;border:1px solid #e8edf5;border-radius:7px;padding:6px 9px;background:#fff;color:#64748b;font-size:10px}
+.conversation-toolbar button:hover,.message-actions button:hover{border-color:#bfdbfe;color:#2563eb}
+.conversation-toolbar button:disabled{opacity:.45;cursor:not-allowed}
+.message-actions{display:flex;gap:6px;margin-top:9px}
+.message-actions button{padding:5px 8px}
+.retry-button{display:inline-flex;align-items:center;gap:5px;margin:8px 0 0 8px;padding:6px 9px;border:1px solid #fed7aa;border-radius:7px;background:#fff7ed;color:#9a3412;font-size:10px}
+.retry-button:disabled{opacity:.5;cursor:not-allowed}
+.shell[dir="rtl"] .conversation-toolbar{direction:rtl}
+.shell[dir="rtl"] .history-search{direction:rtl}
