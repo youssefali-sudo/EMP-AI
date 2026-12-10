@@ -108,11 +108,12 @@ export default function Home() {
         id: activeChatId,
         title: firstUserMessage ? firstUserMessage.slice(0, 42) + (firstUserMessage.length > 42 ? "…" : "") : "New conversation",
         messages,
-        updatedAt: Date.now()
+        updatedAt: Date.now(),
+        agent: selectedAgent
       };
       return [updated, ...current.filter((chat) => chat.id !== activeChatId)].slice(0, 50);
     });
-  }, [messages, activeChatId, historyLoaded]);
+  }, [messages, activeChatId, historyLoaded, selectedAgent]);
 
   useEffect(() => {
     if (!historyLoaded) return;
@@ -261,6 +262,7 @@ export default function Home() {
             {error&&<div className="assistant-message"><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="error-note">{error}</div></div></div>}
           </div>}
           <div className="composer-wrap">
+            <div className="agent-bar"><span><Bot size={15}/> {activeLanguage==="ar"?"اختر الوكيل":"AI AGENT"}</span><select value={selectedAgent} onChange={e=>setSelectedAgent(e.target.value as AgentId)}>{agents.map(agent=><option key={agent.id} value={agent.id}>{agent.icon} {activeLanguage==="ar"?agent.ar:agent.en}</option>)}</select><small>{agents.find(a=>a.id===selectedAgent)?.desc}</small></div>
             <div className="composer"><textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={locale.placeholder} rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach a file"><Paperclip size={17}/><span>{locale.attach}</span></button><button title="Image input"><ImageIcon size={17}/><span>{locale.image}</span></button><button title="Voice input"><Mic size={17}/><span>{locale.voice}</span></button></div><button className="send" onClick={()=>send()} disabled={!prompt.trim()||busy} aria-label="Send message">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
             <div className="composer-foot"><span><ShieldCheck size={13}/> {locale.pace}</span><span>{locale.enter}</span></div>
           </div>
