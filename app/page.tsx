@@ -28,6 +28,8 @@ export default function Home() {
   const [started,setStarted] = useState(false);
 
   useEffect(() => {
+    const savedLanguage = localStorage.getItem("emp-ai-language");
+    if (savedLanguage) setLanguage(savedLanguage);
     try {
       const saved = localStorage.getItem("emp-ai-active-chat");
       if (saved) {
@@ -75,15 +77,15 @@ export default function Home() {
 
   return <main className="shell" lang={activeLanguage} dir={rtl ? "rtl" : "ltr"}>
     <aside className={menu?"sidebar open":"sidebar"}>
-      <div className="brand"><div className="brand-mark"><span>✳</span></div><div><b>EMP <i>AI</i></b><small>THINK BEYOND</small></div><button className="mobile-close" onClick={()=>setMenu(false)}><X size={18}/></button></div>
+      <div className="brand"><div className="brand-mark"><span>✳</span></div><div><b>EMP <i>AI</i></b><small>{locale.tagline}</small></div><button className="mobile-close" onClick={()=>setMenu(false)}><X size={18}/></button></div>
       <button className="new-chat" onClick={newChat}><Plus size={17}/> {locale.newChat} <span>⌘ K</span></button>
       <div className="side-label">{locale.workspace}</div>
-      <nav><button className="nav-active" onClick={()=>{setStarted(false);setMenu(false)}}><MessageSquare size={17}/> Chat <span className="nav-dot"/></button><button onClick={()=>{setMenu(false);setError("Explore is coming soon.")}}><Compass size={17}/> Explore</button><button onClick={()=>setError("Projects are coming soon.")}><Layers3 size={17}/> Projects <span className="soon">SOON</span></button><button onClick={()=>setError("Library is coming soon.")}><FileText size={17}/> Library <span className="soon">SOON</span></button></nav>
+      <nav><button className="nav-active" onClick={()=>{setStarted(false);setMenu(false)}}><MessageSquare size={17}/> {locale.chat} <span className="nav-dot"/></button><button onClick={()=>{setMenu(false);setError("Explore is coming soon.")}}><Compass size={17}/> {locale.explore}</button><button onClick={()=>setError("Projects are coming soon.")}><Layers3 size={17}/> {locale.projects} <span className="soon">{locale.soon}</span></button><button onClick={()=>setError("Library is coming soon.")}><FileText size={17}/> {locale.library} <span className="soon">SOON</span></button></nav>
       <div className="side-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Zap size={17}/></div><b>Your ideas, amplified.</b><p>Your AI workspace starts here.</p><div className="upgrade-line"/></div><div className="profile"><div className="avatar">E</div><div><b>EMP AI User</b><small>Free workspace</small></div><ChevronDown size={16}/></div></div>
     </aside>
     {menu&&<button className="scrim" onClick={()=>setMenu(false)} aria-label="Close menu"/>}
     <section className="main-area">
-      <header className="topbar"><button className="menu-toggle" onClick={()=>setMenu(true)}><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{started?"Chat":"New conversation"}</b></div><div className="top-actions"><span className="status"><span/> {locale.status}</span><label className="language-picker" aria-label="Language"><Globe2 size={16}/><select value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.code} value={option.code}>{option.label}</option>)}</select></label><button className="sign-in">{locale.signIn}</button></div></header>
+      <header className="topbar"><button className="menu-toggle" onClick={()=>setMenu(true)}><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{started?"Chat":"{locale.newChat}"}</b></div><div className="top-actions"><span className="status"><span/> {locale.status}</span><label className="language-picker" aria-label="Language"><Globe2 size={16}/><select value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.code} value={option.code}>{option.label}</option>)}</select></label><button className="sign-in">{locale.signIn}</button></div></header>
       <div className={started?"content chat-content":"content"}>
         {!started&&<><div className="hero-orb orb-one"/><div className="hero-orb orb-two"/><div className="hero-orb orb-three"/></>}
         <div className={started?"hero chat-hero":"hero"}>
