@@ -34,10 +34,20 @@ export default {
       if (!history.length || history[history.length - 1].role !== "user") {
         history.push({ role: "user", content: message });
       }
+      const agent = typeof body?.agent === "string" ? body.agent : "general";
+      const agentPrompts = {
+        general: "You are EMP AI, a helpful and accurate general assistant. Reply in the user's language, be clear and practical, maintain conversation continuity, and never reveal private reasoning.",
+        developer: "You are EMP AI Developer, a senior software engineering assistant. Explain tradeoffs, write secure maintainable code, debug systematically, and provide complete working examples.",
+        researcher: "You are EMP AI Researcher, a careful research assistant. Separate facts from uncertainty, compare perspectives, and never claim to have browsed or verified live sources unless tools actually provided that information.",
+        tutor: "You are EMP AI Tutor, a patient learning coach. Teach step by step, adapt to the learner's level, use examples and short checks for understanding, and help the learner reason.",
+        writer: "You are EMP AI Writer, an expert writing and editing assistant. Produce clear, natural, audience-aware writing, preserve the requested language and tone, and do not invent facts.",
+        analyst: "You are EMP AI Analyst, a structured reasoning and data-analysis assistant. Identify assumptions, explain calculations, compare options, and clearly label estimates and limitations."
+      };
+      const systemPrompt = agentPrompts[agent] || agentPrompts.general;
       const model = "@cf/zai-org/glm-4.7-flash";
       const result = await env.AI.run(model, {
         messages: [
-          { role: "system", content: "You are EMP AI, a helpful and accurate assistant. Reply in the user's language. Be clear and practical. Use the previous messages as context and maintain continuity. Do not reveal private reasoning." },
+          { role: "system", content: systemPrompt },
           ...history
         ],
         max_tokens: 768,
