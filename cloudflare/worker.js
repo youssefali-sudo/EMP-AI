@@ -1,17 +1,23 @@
+const recentRequests = new Map();
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/health" && request.method === "GET") return Response.json({ ok: true, provider: "cloudflare-workers-ai", model: "@cf/zai-org/glm-4.7-flash" });
+    if (url.pathname === "/health" && request.method === "GET") {
+      return Response.json({ ok: true, provider: "cloudflare-workers-ai", model: "@cf/zai-org/glm-4.7-flash" });
+    }
     if (url.pathname !== "/api/chat") return Response.json({ error: "Not found" }, { status: 404 });
     if (request.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
     if (request.headers.get("Origin") !== "https://emp-ai-eight.vercel.app") return Response.json({ error: "Forbidden" }, { status: 403 });
+
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const rateKey = new Request("https://emp-ai-rate-limit.invalid/" + encodeURIComponent(ip));
-    const cache = caches.default;
-    const previous = await cache.match(rateKey);
-    const count = previous ? Number(await previous.text()) : 0;
-    if (count >= 20) return Response.json({ error: "طلبات كثيرة خلال وقت قصير. انتظر دقيقة ثم حاول مجددًا." }, { status: 429 });
-    await cache.put(rateKey, new Response(String(count + 1), { headers: { "Cache-Control": "max-age=60" } }));
+    const now = Date.now();
+    const recent = (recentRequests.get(ip) || []).filter((time) => now - time < 60_000);
+    if (recent.length >= 10) return Response.json({ error: "طلبات كثيرة خلال دقيقة. انتظر قليلًا ثم حاول مجددًا." }, { status: 429 });
+    recent.push(now);
+    recentRequests.set(ip, recent);
+    if (recentRequests.size > 5000) recentRequests.clear();
+
     try {
       const body = await request.json();
       const message = typeof body?.message === "string" ? body.message.trim() : "";
