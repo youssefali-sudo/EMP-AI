@@ -1,5 +1,7 @@
 export const runtime = "nodejs";
 
+const MODEL = process.env.OLLAMA_MODEL || "glm-5.3-flash:cloud";
+
 export async function POST(request: Request) {
   let body: { message?: unknown };
 
@@ -26,7 +28,7 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: process.env.OLLAMA_MODEL || "qwen3:8b",
+        model: MODEL,
         messages: [{ role: "user", content: message }],
         stream: false,
       }),
@@ -47,7 +49,7 @@ export async function POST(request: Request) {
 
     return Response.json({
       text: data.message?.content || "No response received.",
-      model: process.env.OLLAMA_MODEL || "qwen3:8b",
+      model: MODEL,
       provider: "ollama-cloud",
     });
   } catch {
