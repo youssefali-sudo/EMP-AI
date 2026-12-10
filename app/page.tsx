@@ -1,5 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+type ChatMessage = { role: "user" | "assistant"; content: string };
 import { ArrowUp, Sparkles, Paperclip, Image as ImageIcon, Mic, Plus, Menu, MessageSquare, Compass, Code2, FileText, ChevronDown, Globe2, Zap, ShieldCheck, Layers3, X, User } from "lucide-react";
 
 const suggestions = [
@@ -11,27 +13,46 @@ const suggestions = [
 
 export default function Home() {
   const [prompt,setPrompt] = useState("");
-  const [question,setQuestion] = useState("");
-  const [answer,setAnswer] = useState("");
+  const [messages,setMessages] = useState<ChatMessage[]>([]);
+  const [historyLoaded,setHistoryLoaded] = useState(false);
   const [busy,setBusy] = useState(false);
   const [menu,setMenu] = useState(false);
   const [error,setError] = useState("");
   const [started,setStarted] = useState(false);
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("emp-ai-active-chat");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const restored = parsed.filter((item) => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string");
+          setMessages(restored);
+          setStarted(restored.length > 0);
+        }
+      }
+    } catch { /* Ignore damaged local chat data. */ }
+    setHistoryLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (historyLoaded) localStorage.setItem("emp-ai-active-chat", JSON.stringify(messages));
+  }, [messages, historyLoaded]);
+
   async function send(value=prompt) {
     const text=value.trim();
     if(!text || busy) return;
-    setQuestion(text);
+    const nextMessages: ChatMessage[] = [...messages, { role: "user", content: text }];
+    setMessages(nextMessages);
     setPrompt("");
-    setAnswer("");
     setError("");
     setStarted(true);
     setBusy(true);
     try {
-      const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text})});
+      const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,messages:nextMessages})});
       const data=await res.json();
       if(!res.ok) throw new Error(data.error||"Something went wrong");
-      setAnswer(data.text||"No response received.");
+      setMessages((current) => [...current, { role: "assistant", content: data.text || "No response received." }]);
     } catch(e) {
       setError(e instanceof Error?e.message:"Unable to reach EMP AI.");
     } finally {
@@ -40,7 +61,7 @@ export default function Home() {
   }
 
   function newChat() {
-    setPrompt(""); setQuestion(""); setAnswer(""); setError(""); setStarted(false); setMenu(false);
+    setPrompt(""); setMessages([]); setError(""); setStarted(false); setMenu(false);
   }
 
   return <main className="shell">
@@ -63,9 +84,9 @@ export default function Home() {
             <p className="hero-copy">One thoughtful space for your questions, ideas, files, and the work that moves you forward.</p>
           </div>}
           {started&&<div className="conversation" aria-live="polite">
-            <div className="user-message"><span className="message-avatar"><User size={16}/></span><div><b>You</b><p>{question}</p></div></div>
-            {(answer||busy||error)&&<div className="assistant-message"><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b>{busy?<div className="loading-note"><span className="spinner"/> EMP AI is thinking…</div>:error?<div className="error-note">{error}</div>:<div className="answer-text">{answer}</div>}</div></div>}
-            {answer&&<button className="try-again" onClick={()=>send(question)}>Regenerate response</button>}
+            {messages.map((message,index) => message.role === "user" ? <div className="user-message" key={`user-${index}`}><span className="message-avatar"><User size={16}/></span><div><b>You</b><p>{message.content}</p></div></div> : <div className="assistant-message" key={`assistant-${index}`}><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="answer-text">{message.content}</div></div></div>)}
+            {busy&&<div className="assistant-message"><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="loading-note"><span className="spinner"/> EMP AI is thinking…</div></div></div>}
+            {error&&<div className="assistant-message"><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="error-note">{error}</div></div></div>}
           </div>}
           <div className="composer-wrap">
             <div className="composer"><textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder="Ask EMP AI anything..." rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach a file"><Paperclip size={17}/><span>Attach</span></button><button title="Image input"><ImageIcon size={17}/><span>Image</span></button><button title="Voice input"><Mic size={17}/><span>Voice</span></button></div><button className="send" onClick={()=>send()} disabled={!prompt.trim()||busy} aria-label="Send message">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
