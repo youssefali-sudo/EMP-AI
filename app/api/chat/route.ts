@@ -1,7 +1,5 @@
 export const runtime = "nodejs";
 
-const MODEL = process.env.OLLAMA_MODEL || "glm-5.3-flash:cloud";
-
 export async function POST(request: Request) {
   let body: { message?: unknown };
 
@@ -15,44 +13,38 @@ export async function POST(request: Request) {
   if (!message) return Response.json({ error: "Write a message first." }, { status: 400 });
   if (message.length > 12000) return Response.json({ error: "Message is too long." }, { status: 413 });
 
-  const apiKey = process.env.OLLAMA_API_KEY;
-  if (!apiKey) {
-    return Response.json({ error: "EMP AI is not configured yet. Add OLLAMA_API_KEY in Vercel project settings." }, { status: 503 });
-  }
+  const engineUrl = process.env.EMP_AI_ENGINE_URL;
+  if (!engineUrl) return Response.json({ error: "EMP AI free engine is not configured." }, { status: 503 });
 
   try {
-    const upstream = await fetch("https://ollama.com/api/chat", {
+    const upstream = await fetch(engineUrl, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
+        "Origin": "https://emp-ai-eight.vercel.app"
       },
-      body: JSON.stringify({
-        model: MODEL,
-        messages: [{ role: "user", content: message }],
-        stream: false,
-      }),
+      body: JSON.stringify({ message }),
       cache: "no-store",
+      signal: AbortSignal.timeout(55000)
     });
 
-    const data = await upstream.json() as {
-      message?: { content?: string };
-      error?: string;
-    };
-
+    const data = await upstream.json() as { text?: string; error?: string; model?: string; provider?: string };
     if (!upstream.ok) {
       return Response.json(
-        { error: data.error || "The AI provider could not complete this request." },
-        { status: upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502 },
+        { error: data.error || "The free AI engine could not complete this request." },
+        { status: upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502 }
       );
+    }
+    if (typeof data.text !== "string" || !data.text.trim()) {
+      return Response.json({ error: "The AI engine returned an empty response." }, { status: 502 });
     }
 
     return Response.json({
-      text: data.message?.content || "No response received.",
-      model: MODEL,
-      provider: "ollama-cloud",
+      text: data.text,
+      model: data.model || "@cf/zai-org/glm-4.7-flash",
+      provider: data.provider || "cloudflare-workers-ai"
     });
   } catch {
-    return Response.json({ error: "EMP AI could not reach its AI provider. Try again shortly." }, { status: 503 });
+    return Response.json({ error: "EMP AI could not reach its free AI engine. Try again shortly." }, { status: 503 });
   }
 }
