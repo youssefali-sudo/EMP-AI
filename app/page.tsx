@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "../lib/supabase";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type LibraryItem = { id: string; name: string; path: string; mime_type: string; size: number; created_at: string };
 type ProjectItem = { id: string; name: string; description: string; created_at: string };
+type PendingAttachment = { name: string; images: string[]; fileText: string };
 type AgentId = "general" | "developer" | "researcher" | "tutor" | "writer" | "analyst";
 type ChatSession = { id: string; title: string; messages: ChatMessage[]; updatedAt: number; agent?: AgentId };
 const agents: { id: AgentId; icon: string; en: string; ar: string; desc: string }[] = [
@@ -59,6 +60,10 @@ export default function Home() {
   const [projectItems,setProjectItems] = useState<ProjectItem[]>([]);
   const [workspaceBusy,setWorkspaceBusy] = useState(false);
   const [workspaceNotice,setWorkspaceNotice] = useState("");
+  const [pendingAttachment,setPendingAttachment] = useState<PendingAttachment | null>(null);
+  const [mediaBusy,setMediaBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const audioInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const savedLanguage = localStorage.getItem("emp-ai-language");
@@ -282,17 +287,98 @@ export default function Home() {
 
   function changeLanguage(value: string) { setLanguage(value); localStorage.setItem("emp-ai-language", value); }
 
+  function readFileData(file: File) {
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+      reader.onerror = () => reject(new Error("تعذر قراءة الملف."));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function extractVideoFrames(file: File) {
+    const objectUrl = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.muted = true; video.preload = "metadata"; video.src = objectUrl;
+    try {
+      await new Promise<void>((resolve, reject) => {
+        video.onloadedmetadata = () => resolve();
+        video.onerror = () => reject(new Error("تعذر قراءة الفيديو."));
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.min(video.videoWidth, 960);
+      canvas.height = Math.round(video.videoHeight * (canvas.width / video.videoWidth));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("تعذر تجهيز إطارات الفيديو.");
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+      const times = duration > 2 ? [0.5, duration / 2, Math.max(0.5, duration - 0.5)] : [0];
+      const frames: string[] = [];
+      for (const time of times) {
+        video.currentTime = Math.min(time, Math.max(0, duration - 0.1));
+        await new Promise<void>((resolve) => { video.onseeked = () => resolve(); });
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        frames.push(canvas.toDataURL("image/jpeg", 0.72));
+      }
+      return frames;
+    } finally { URL.revokeObjectURL(objectUrl); }
+  }
+
+  async function handleChatFile(file?: File) {
+    if (!file) return;
+    setMediaBusy(true); setError("");
+    try {
+      if (file.size > 8 * 1024 * 1024) throw new Error("الحد الأقصى للمرفق في المحادثة 8 MB حاليًا.");
+      if (file.type.startsWith("image/")) {
+        const data = await readFileData(file);
+        setPendingAttachment({ name: file.name, images: [data], fileText: "" });
+      } else if (file.type.startsWith("video/")) {
+        const frames = await extractVideoFrames(file);
+        setPendingAttachment({ name: file.name, images: frames, fileText: "The user attached a video. Analyze the sampled frames in chronological order and explain that the analysis is based on sampled frames, not every moment of the video." });
+      } else if (/^(text\/|application\/(json|xml))/.test(file.type) || /\.(txt|md|csv|json|html|xml)$/i.test(file.name)) {
+        const text = await file.text();
+        if (text.length > 18000) throw new Error("الملف النصي أكبر من الحد المسموح للتحليل.");
+        setPendingAttachment({ name: file.name, images: [], fileText: text });
+      } else {
+        throw new Error("نوع الملف غير مدعوم للتحليل المباشر بعد. يمكنك حفظه في المكتبة.");
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تجهيز المرفق."); }
+    finally { setMediaBusy(false); }
+  }
+
+  async function handleAudioFile(file?: File) {
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { setError("الحد الأقصى للتسجيل الصوتي 8 MB حاليًا."); return; }
+    setMediaBusy(true); setError("");
+    try {
+      const audio = await readFileData(file);
+      const res = await fetch("/api/transcribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ audio }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "تعذر تحويل الصوت إلى نص.");
+      setPrompt(current => current ? current + "\n" + data.text : data.text);
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحويل التسجيل."); }
+    finally { setMediaBusy(false); }
+  }
+
   async function send(value=prompt, retry=false) {
     const text=value.trim();
-    if(!text || busy) return;
-    const nextMessages: ChatMessage[] = retry ? messages : [...messages, { role: "user", content: text }];
+    if((!text && !pendingAttachment) || busy) return;
+    const attachment = retry ? null : pendingAttachment;
+    const attachmentLabel = attachment ? "\n[مرفق: " + attachment.name + "]" : "";
+    const visibleText = (text || "حلّل المرفق المرسل.") + attachmentLabel;
+    const nextMessages: ChatMessage[] = retry ? messages : [...messages, { role: "user", content: visibleText }];
     setMessages(nextMessages);
-    if (!retry) setPrompt("");
+    if (!retry) { setPrompt(""); setPendingAttachment(null); }
     setError("");
     setStarted(true);
     setBusy(true);
     try {
-      const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,messages:nextMessages,agent:selectedAgent})});
+      const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+        message: text || "حلّل المرفق المرسل.",
+        messages: nextMessages,
+        agent: selectedAgent,
+        images: attachment?.images || [],
+        fileText: attachment?.fileText || ""
+      })});
       const data=await res.json();
       if(!res.ok) throw new Error(data.error||"Something went wrong");
       setMessages((current) => [...current, { role: "assistant", content: data.text || "No response received." }]);
@@ -378,7 +464,7 @@ export default function Home() {
           </div>}
           <div className="composer-wrap">
             <div className="agent-bar"><span><Bot size={15}/> {activeLanguage==="ar"?"اختر الوكيل":"AI AGENT"}</span><select value={selectedAgent} onChange={e=>setSelectedAgent(e.target.value as AgentId)}>{agents.map(agent=><option key={agent.id} value={agent.id}>{agent.icon} {activeLanguage==="ar"?agent.ar:agent.en}</option>)}</select><small>{agents.find(a=>a.id===selectedAgent)?.desc}</small></div>
-            <div className="composer"><textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={locale.placeholder} rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach a file"><Paperclip size={17}/><span>{locale.attach}</span></button><button title="Image input"><ImageIcon size={17}/><span>{locale.image}</span></button><button title="Voice input"><Mic size={17}/><span>{locale.voice}</span></button></div><button className="send" onClick={()=>send()} disabled={!prompt.trim()||busy} aria-label="Send message">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
+            <div className="composer"><input ref={fileInputRef} type="file" hidden accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml" onChange={e=>{handleChatFile(e.target.files?.[0]);e.currentTarget.value="";}}/><input ref={audioInputRef} type="file" hidden accept="audio/*" onChange={e=>{handleAudioFile(e.target.files?.[0]);e.currentTarget.value="";}}/>{pendingAttachment&&<div className="pending-attachment"><span>{pendingAttachment.name}</span><button onClick={()=>setPendingAttachment(null)} aria-label="Remove attachment"><X size={14}/></button></div>}{mediaBusy&&<div className="pending-attachment">جارٍ تجهيز المرفق…</div>}<textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={locale.placeholder} rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach image, video, or text file" onClick={()=>fileInputRef.current?.click()}><Paperclip size={17}/><span>{locale.attach}</span></button><button title="Choose an image" onClick={()=>{if(fileInputRef.current)fileInputRef.current.accept="image/*";fileInputRef.current?.click();}}><ImageIcon size={17}/><span>{locale.image}</span></button><button title="Transcribe audio" onClick={()=>audioInputRef.current?.click()}><Mic size={17}/><span>{locale.voice}</span></button></div><button className="send" onClick={()=>send()} disabled={(!prompt.trim()&&!pendingAttachment)||busy||mediaBusy} aria-label="Send message">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
             <div className="composer-foot"><span><ShieldCheck size={13}/> {locale.pace}</span><span>{locale.enter}</span></div>
           </div>
           {!started&&<><div className="suggestion-heading">{locale.start} <span/></div><div className="suggestions">{suggestions.map((s,i)=><button className="suggestion" key={s.title} onClick={()=>send(["Help me understand a document and extract its key ideas.","Analyze an image and explain what it shows.","Help me build a small software project step by step.","Research an interesting topic and compare different perspectives."][i])}><span className="suggestion-icon">{s.icon}</span><span><b>{s.title}</b><small>{s.desc}</small></span><ArrowUp size={15} className="suggestion-arrow"/></button>)}</div><div className="capabilities"><span><Sparkles size={14}/> Thoughtful by design</span><i/><span><Layers3 size={14}/> Multimodal workspace</span><i/><span><Zap size={14}/> Built to move ideas forward</span></div></>}
