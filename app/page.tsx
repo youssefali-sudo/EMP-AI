@@ -1,9 +1,20 @@
 "use client";
 import { useEffect, useState } from "react";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
+import { getSupabaseBrowserClient } from "../lib/supabase";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
-type ChatSession = { id: string; title: string; messages: ChatMessage[]; updatedAt: number };
-import { ArrowUp, Sparkles, Paperclip, Image as ImageIcon, Mic, Plus, Menu, MessageSquare, Compass, Code2, FileText, ChevronDown, Globe2, Zap, ShieldCheck, Layers3, X, User } from "lucide-react";
+type AgentId = "general" | "developer" | "researcher" | "tutor" | "writer" | "analyst";
+type ChatSession = { id: string; title: string; messages: ChatMessage[]; updatedAt: number; agent?: AgentId };
+const agents: { id: AgentId; icon: string; en: string; ar: string; desc: string }[] = [
+  { id: "general", icon: "✳", en: "General assistant", ar: "المساعد العام", desc: "Everyday questions and ideas" },
+  { id: "developer", icon: "⌘", en: "Developer", ar: "مطور برمجيات", desc: "Code, debug, and build" },
+  { id: "researcher", icon: "⌕", en: "Researcher", ar: "باحث", desc: "Analyze and compare information" },
+  { id: "tutor", icon: "▤", en: "Study tutor", ar: "مدرس ومساعد دراسي", desc: "Learn step by step" },
+  { id: "writer", icon: "✎", en: "Writer", ar: "كاتب ومحرر", desc: "Write and improve content" },
+  { id: "analyst", icon: "◫", en: "Analyst", ar: "محلل", desc: "Reasoning and data analysis" }
+];
+import { ArrowUp, Sparkles, Paperclip, Image as ImageIcon, Mic, Plus, Menu, MessageSquare, Compass, Code2, FileText, ChevronDown, Globe2, Zap, ShieldCheck, Layers3, X, User, Bot, LogOut, LockKeyhole } from "lucide-react";
 
 const translations: Record<string, Record<string,string>> = {"en":{"newChat":"New conversation","workspace":"WORKSPACE","chat":"Chat","explore":"Explore","projects":"Projects","library":"Library","soon":"SOON","tagline":"THINK BEYOND","status":"Systems ready","signIn":"Sign in","headline":"Make room for","possible":"what's possible.","intro":"One thoughtful space for your questions, ideas, files, and the work that moves you forward.","placeholder":"Ask EMP AI anything...","attach":"Attach","image":"Image","voice":"Voice","pace":"Your workspace, your pace","enter":"Enter to send · Shift + Enter for a new line","start":"A GOOD PLACE TO START","developed":"Developed by Youssef Ali","you":"You","thinking":"EMP AI is thinking…"},"ar":{"newChat":"محادثة جديدة","workspace":"مساحة العمل","chat":"المحادثة","explore":"استكشف","projects":"المشروعات","library":"المكتبة","soon":"قريبًا","tagline":"فكّر أبعد","status":"الأنظمة جاهزة","signIn":"تسجيل الدخول","headline":"افسح المجال","possible":"لكل ما هو ممكن.","intro":"مساحة واحدة لأسئلتك وأفكارك وملفاتك وأعمالك التي تدفعك للأمام.","placeholder":"اسأل EMP AI عن أي شيء...","attach":"إرفاق","image":"صورة","voice":"صوت","pace":"مساحة عملك، وتيرتك","enter":"Enter للإرسال · Shift + Enter لسطر جديد","start":"مكان جيد للبدء","developed":"تطوير يوسف علي","you":"أنت","thinking":"يفكر EMP AI الآن…"},"fr":{"newChat":"Nouvelle conversation","workspace":"ESPACE DE TRAVAIL","chat":"Discussion","explore":"Explorer","projects":"Projets","library":"Bibliothèque","soon":"BIENTÔT","tagline":"VOIR PLUS LOIN","status":"Systèmes prêts","signIn":"Se connecter","headline":"Faites place à","possible":"tous les possibles.","intro":"Un espace pour vos questions, idées, fichiers et projets.","placeholder":"Demandez n’importe quoi à EMP AI…","attach":"Joindre","image":"Image","voice":"Voix","pace":"Votre espace, votre rythme","enter":"Entrée pour envoyer · Maj + Entrée pour une ligne","start":"UN BON POINT DE DÉPART","developed":"Développé par Youssef Ali","you":"Vous","thinking":"EMP AI réfléchit…"},"es":{"newChat":"Nueva conversación","workspace":"ESPACIO DE TRABAJO","chat":"Chat","explore":"Explorar","projects":"Proyectos","library":"Biblioteca","soon":"PRONTO","tagline":"PIENSA MÁS ALLÁ","status":"Sistemas listos","signIn":"Iniciar sesión","headline":"Haz espacio para","possible":"lo que es posible.","intro":"Un espacio para tus preguntas, ideas, archivos y proyectos.","placeholder":"Pregunta lo que quieras a EMP AI…","attach":"Adjuntar","image":"Imagen","voice":"Voz","pace":"Tu espacio, a tu ritmo","enter":"Enter para enviar · Shift + Enter para nueva línea","start":"UN BUEN LUGAR PARA EMPEZAR","developed":"Desarrollado por Youssef Ali","you":"Tú","thinking":"EMP AI está pensando…"},"de":{"newChat":"Neues Gespräch","workspace":"ARBEITSBEREICH","chat":"Chat","explore":"Entdecken","projects":"Projekte","library":"Bibliothek","soon":"BALD","tagline":"WEITERDENKEN","status":"Systeme bereit","signIn":"Anmelden","headline":"Schaffe Raum für","possible":"neue Möglichkeiten.","intro":"Ein Ort für Fragen, Ideen, Dateien und Projekte.","placeholder":"Frage EMP AI etwas…","attach":"Anhang","image":"Bild","voice":"Sprache","pace":"Dein Arbeitsbereich, dein Tempo","enter":"Enter zum Senden · Shift + Enter für neue Zeile","start":"EIN GUTER START","developed":"Entwickelt von Youssef Ali","you":"Du","thinking":"EMP AI denkt nach…"},"pt":{"newChat":"Nova conversa","workspace":"ESPAÇO DE TRABALHO","chat":"Conversa","explore":"Explorar","projects":"Projetos","library":"Biblioteca","soon":"EM BREVE","tagline":"PENSE ALÉM","status":"Sistemas prontos","signIn":"Entrar","headline":"Abra espaço para","possible":"o que é possível.","intro":"Um espaço para perguntas, ideias, arquivos e projetos.","placeholder":"Pergunte qualquer coisa ao EMP AI…","attach":"Anexar","image":"Imagem","voice":"Voz","pace":"Seu espaço, seu ritmo","enter":"Enter para enviar · Shift + Enter para nova linha","start":"UM BOM COMEÇO","developed":"Desenvolvido por Youssef Ali","you":"Você","thinking":"EMP AI está pensando…"},"hi":{"newChat":"नई बातचीत","workspace":"कार्यस्थल","chat":"चैट","explore":"खोजें","projects":"प्रोजेक्ट","library":"लाइब्रेरी","soon":"जल्द","tagline":"आगे सोचें","status":"सिस्टम तैयार","signIn":"साइन इन","headline":"जगह बनाएं","possible":"नई संभावनाओं के लिए।","intro":"आपके सवालों, विचारों, फ़ाइलों और काम के लिए एक जगह।","placeholder":"EMP AI से कुछ भी पूछें…","attach":"संलग्न करें","image":"छवि","voice":"आवाज़","pace":"आपका कार्यस्थल, आपकी गति","enter":"भेजने के लिए Enter · नई पंक्ति के लिए Shift + Enter","start":"शुरू करने के लिए अच्छी जगह","developed":"Youssef Ali द्वारा विकसित","you":"आप","thinking":"EMP AI सोच रहा है…"},"zh":{"newChat":"新对话","workspace":"工作区","chat":"聊天","explore":"探索","projects":"项目","library":"资料库","soon":"即将推出","tagline":"突破思维","status":"系统就绪","signIn":"登录","headline":"为可能性","possible":"留出空间。","intro":"集中处理问题、想法、文件和工作。","placeholder":"向 EMP AI 提问…","attach":"附件","image":"图片","voice":"语音","pace":"你的工作区，你的节奏","enter":"Enter 发送 · Shift + Enter 换行","start":"从这里开始","developed":"由 Youssef Ali 开发","you":"你","thinking":"EMP AI 正在思考…"},"ja":{"newChat":"新しい会話","workspace":"ワークスペース","chat":"チャット","explore":"探索","projects":"プロジェクト","library":"ライブラリ","soon":"近日公開","tagline":"その先を考える","status":"システム準備完了","signIn":"ログイン","headline":"可能性のために","possible":"余白をつくろう。","intro":"質問、アイデア、ファイル、仕事のための場所。","placeholder":"EMP AI に何でも聞いてください…","attach":"添付","image":"画像","voice":"音声","pace":"あなたの空間、あなたのペース","enter":"Enter で送信 · Shift + Enter で改行","start":"ここから始めよう","developed":"Youssef Ali 制作","you":"あなた","thinking":"EMP AI が考えています…"},"tr":{"newChat":"Yeni sohbet","workspace":"ÇALIŞMA ALANI","chat":"Sohbet","explore":"Keşfet","projects":"Projeler","library":"Kütüphane","soon":"YAKINDA","tagline":"ÖTESİNİ DÜŞÜN","status":"Sistemler hazır","signIn":"Giriş yap","headline":"Yer aç","possible":"mümkün olan her şeye.","intro":"Sorularınız, fikirleriniz, dosyalarınız ve işleriniz için tek alan.","placeholder":"EMP AI'ye her şeyi sor…","attach":"Ekle","image":"Görsel","voice":"Ses","pace":"Çalışma alanın, senin hızın","enter":"Göndermek için Enter · Yeni satır için Shift + Enter","start":"BAŞLAMAK İÇİN İYİ BİR YER","developed":"Youssef Ali tarafından geliştirildi","you":"Sen","thinking":"EMP AI düşünüyor…"}};
 const languageOptions=[{code:"auto",label:"🌐 Auto"},{code:"en",label:"English"},{code:"ar",label:"العربية"},{code:"fr",label:"Français"},{code:"es",label:"Español"},{code:"de",label:"Deutsch"},{code:"pt",label:"Português"},{code:"hi",label:"हिन्दी"},{code:"zh",label:"中文"},{code:"ja",label:"日本語"},{code:"tr",label:"Türkçe"}];
@@ -16,6 +27,16 @@ const suggestions = [
 ];
 
 export default function Home() {
+  const supabase = getSupabaseBrowserClient();
+  const [authUser,setAuthUser] = useState<SupabaseUser | null>(null);
+  const [authOpen,setAuthOpen] = useState(false);
+  const [authMode,setAuthMode] = useState<"signin"|"signup">("signin");
+  const [authEmail,setAuthEmail] = useState("");
+  const [authPassword,setAuthPassword] = useState("");
+  const [authBusy,setAuthBusy] = useState(false);
+  const [authMessage,setAuthMessage] = useState("");
+  const [cloudReady,setCloudReady] = useState(false);
+  const [selectedAgent,setSelectedAgent] = useState<AgentId>("general");
   const [prompt,setPrompt] = useState("");
   const [language,setLanguage] = useState("auto");
   const activeLanguage = language === "auto" ? (typeof navigator !== "undefined" && navigator.language ? navigator.language.split("-")[0] : "en") : language;
@@ -99,6 +120,64 @@ export default function Home() {
     localStorage.setItem("emp-ai-active-chat-id", activeChatId);
   }, [conversations, activeChatId, historyLoaded]);
 
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setAuthUser(data.session?.user ?? null));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAuthUser(session?.user ?? null);
+      setCloudReady(false);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !authUser) { setCloudReady(false); return; }
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase.from("conversations").select("id,title,agent_id,messages,updated_at").order("updated_at", { ascending: false }).limit(50);
+      if (cancelled) return;
+      if (error) { setAuthMessage("تعذر تحميل المحادثات من Supabase: " + error.message); setCloudReady(true); return; }
+      if (data?.length) {
+        const loaded: ChatSession[] = data.map((row) => ({ id: row.id, title: row.title, agent: (row.agent_id || "general") as AgentId, messages: Array.isArray(row.messages) ? row.messages as ChatMessage[] : [], updatedAt: new Date(row.updated_at).getTime() }));
+        setConversations(loaded);
+        const active = loaded[0];
+        setActiveChatId(active.id); setMessages(active.messages); setSelectedAgent(active.agent || "general"); setStarted(active.messages.length > 0);
+      } else {
+        setConversations((current) => current.map((chat) => ({ ...chat, id: /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(chat.id) ? chat.id : crypto.randomUUID() })));
+      }
+      setCloudReady(true);
+    })();
+    return () => { cancelled = true; };
+  }, [authUser?.id]);
+
+  useEffect(() => {
+    if (!supabase || !authUser || !cloudReady || !conversations.length) return;
+    const active = conversations.find((chat) => chat.id === activeChatId);
+    if (!active) return;
+    supabase.from("conversations").upsert({
+      id: active.id, user_id: authUser.id, title: active.title,
+      agent_id: active.agent || "general", messages: active.messages,
+      updated_at: new Date(active.updatedAt).toISOString()
+    }).then(({ error }) => { if (error) setAuthMessage("تعذر حفظ المحادثة على السحابة: " + error.message); });
+  }, [conversations, activeChatId, authUser?.id, cloudReady]);
+
+  async function submitAuth() {
+    if (!supabase) { setAuthMessage("أضف إعدادات Supabase في Vercel أولًا."); return; }
+    setAuthBusy(true); setAuthMessage("");
+    const result = authMode === "signup"
+      ? await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword })
+      : await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
+    setAuthBusy(false);
+    if (result.error) { setAuthMessage(result.error.message); return; }
+    if (authMode === "signup" && !result.data.session) setAuthMessage("تم إنشاء الحساب. راجع بريدك لتأكيد التسجيل، ثم سجّل الدخول.");
+    else { setAuthOpen(false); setAuthPassword(""); setAuthMessage(""); }
+  }
+
+  async function signOut() {
+    if (supabase) await supabase.auth.signOut();
+    setAuthUser(null); setCloudReady(false); setAuthOpen(false);
+  }
+
   function changeLanguage(value: string) { setLanguage(value); localStorage.setItem("emp-ai-language", value); }
 
   async function send(value=prompt) {
@@ -111,7 +190,7 @@ export default function Home() {
     setStarted(true);
     setBusy(true);
     try {
-      const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,messages:nextMessages})});
+      const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,messages:nextMessages,agent:selectedAgent})});
       const data=await res.json();
       if(!res.ok) throw new Error(data.error||"Something went wrong");
       setMessages((current) => [...current, { role: "assistant", content: data.text || "No response received." }]);
@@ -123,11 +202,11 @@ export default function Home() {
   }
 
   function newChat() {
-    const id = "chat-" + (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : Date.now().toString());
-    const fresh: ChatSession = { id, title: "New conversation", messages: [], updatedAt: Date.now() };
+    const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "chat-" + Date.now().toString();
+    const fresh: ChatSession = { id, title: "New conversation", messages: [], updatedAt: Date.now(), agent: "general" };
     setConversations((current) => [fresh, ...current.filter((chat) => chat.messages.length > 0)].slice(0, 50));
     setActiveChatId(id);
-    setPrompt(""); setMessages([]); setError(""); setStarted(false); setMenu(false);
+    setPrompt(""); setMessages([]); setError(""); setStarted(false); setSelectedAgent("general"); setMenu(false);
   }
 
   function openChat(chat: ChatSession) {
@@ -136,6 +215,7 @@ export default function Home() {
     setPrompt("");
     setError("");
     setStarted(chat.messages.length > 0);
+    setSelectedAgent(chat.agent || "general");
     setMenu(false);
   }
 
@@ -144,11 +224,13 @@ export default function Home() {
     if (id === activeChatId) {
       const next = remaining[0] || { id: "chat-" + Date.now(), title: "New conversation", messages: [], updatedAt: Date.now() };
       setConversations(remaining.length ? remaining : [next]);
+      if (supabase && authUser) supabase.from("conversations").delete().eq("id", id);
       setActiveChatId(next.id);
       setMessages(next.messages);
       setStarted(next.messages.length > 0);
     } else {
       setConversations(remaining);
+      if (supabase && authUser) supabase.from("conversations").delete().eq("id", id);
     }
   }
 
@@ -164,7 +246,7 @@ export default function Home() {
     </aside>
     {menu&&<button className="scrim" onClick={()=>setMenu(false)} aria-label="Close menu"/>}
     <section className="main-area">
-      <header className="topbar"><button className="menu-toggle" onClick={()=>setMenu(true)}><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{started?locale.chat:locale.newChat}</b></div><div className="top-actions"><span className="status"><span/> {locale.status}</span><label className="language-picker" aria-label="Language"><Globe2 size={16}/><select value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.code} value={option.code}>{option.label}</option>)}</select></label><button className="sign-in">{locale.signIn}</button></div></header>
+      <header className="topbar"><button className="menu-toggle" onClick={()=>setMenu(true)}><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{started?locale.chat:locale.newChat}</b></div><div className="top-actions"><span className="status"><span/> {locale.status}</span><label className="language-picker" aria-label="Language"><Globe2 size={16}/><select value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.code} value={option.code}>{option.label}</option>)}</select></label>{authUser ? <button className="sign-in" onClick={signOut}><LogOut size={14}/> {authUser.email?.split("@")[0] || "Account"}</button> : <button className="sign-in" onClick={()=>{setAuthOpen(true);setAuthMessage("");}}><LockKeyhole size={14}/> {locale.signIn}</button>}</div></header>
       <div className={started?"content chat-content":"content"}>
         {!started&&<><div className="hero-orb orb-one"/><div className="hero-orb orb-two"/><div className="hero-orb orb-three"/></>}
         <div className={started?"hero chat-hero":"hero"}>
@@ -187,5 +269,6 @@ export default function Home() {
         <footer className="footer"><span>© 2026 EMP AI</span><span>Intelligence, in every form.</span><span>{locale.developed}</span><a href="mailto:hello@empai.example">Contact</a></footer>
       </div>
     </section>
+    {authOpen && <div className="auth-backdrop" role="presentation" onClick={()=>setAuthOpen(false)}><section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e=>e.stopPropagation()}><button className="auth-close" onClick={()=>setAuthOpen(false)} aria-label="Close"><X size={18}/></button><div className="auth-mark"><Sparkles size={21}/></div><h2 id="auth-title">{authMode==="signup"?"Create your EMP AI account":"Welcome back"}</h2><p>{authMode==="signup"?"Your conversations will sync across devices.":"Sign in to sync your conversations across devices."}</p><label>Email<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label><label>Password<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="At least 6 characters" autoComplete={authMode==="signup"?"new-password":"current-password"}/></label>{authMessage&&<div className="auth-message">{authMessage}</div>}<button className="auth-submit" disabled={authBusy||!authEmail.trim()||authPassword.length<6} onClick={submitAuth}>{authBusy?"Please wait…":authMode==="signup"?"Create account":"Sign in"}</button><button className="auth-switch" onClick={()=>{setAuthMode(authMode==="signup"?"signin":"signup");setAuthMessage("");}}>{authMode==="signup"?"Already have an account? Sign in":"New to EMP AI? Create an account"}</button>{!supabase&&<small className="auth-config-note">Supabase environment variables are not configured yet.</small>}</section></div>}
   </main>;
 }
