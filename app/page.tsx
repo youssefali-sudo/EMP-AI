@@ -4,6 +4,8 @@ import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "../lib/supabase";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
+type LibraryItem = { id: string; name: string; path: string; mime_type: string; size: number; created_at: string };
+type ProjectItem = { id: string; name: string; description: string; created_at: string };
 type AgentId = "general" | "developer" | "researcher" | "tutor" | "writer" | "analyst";
 type ChatSession = { id: string; title: string; messages: ChatMessage[]; updatedAt: number; agent?: AgentId };
 const agents: { id: AgentId; icon: string; en: string; ar: string; desc: string }[] = [
@@ -14,7 +16,7 @@ const agents: { id: AgentId; icon: string; en: string; ar: string; desc: string 
   { id: "writer", icon: "✎", en: "Writer", ar: "كاتب ومحرر", desc: "Write and improve content" },
   { id: "analyst", icon: "◫", en: "Analyst", ar: "محلل", desc: "Reasoning and data analysis" }
 ];
-import { ArrowUp, Sparkles, Paperclip, Image as ImageIcon, Mic, Plus, Menu, MessageSquare, Compass, Code2, FileText, ChevronDown, Globe2, Zap, ShieldCheck, Layers3, X, User, Bot, LogOut, LockKeyhole, Search, Copy, Download, RotateCcw } from "lucide-react";
+import { ArrowUp, Sparkles, Paperclip, Image as ImageIcon, Mic, Plus, Menu, MessageSquare, Compass, Code2, FileText, ChevronDown, Globe2, Zap, ShieldCheck, Layers3, X, User, Bot, LogOut, LockKeyhole, Search, Copy, Download, RotateCcw, FolderPlus, FileVideo, Music, ExternalLink, Trash2 } from "lucide-react";
 
 const translations: Record<string, Record<string,string>> = {"en":{"newChat":"New conversation","workspace":"WORKSPACE","chat":"Chat","explore":"Explore","projects":"Projects","library":"Library","soon":"SOON","tagline":"THINK BEYOND","status":"Systems ready","signIn":"Sign in","headline":"Make room for","possible":"what's possible.","intro":"One thoughtful space for your questions, ideas, files, and the work that moves you forward.","placeholder":"Ask EMP AI anything...","attach":"Attach","image":"Image","voice":"Voice","pace":"Your workspace, your pace","enter":"Enter to send · Shift + Enter for a new line","start":"A GOOD PLACE TO START","developed":"Developed by Youssef Ali","you":"You","thinking":"EMP AI is thinking…"},"ar":{"newChat":"محادثة جديدة","workspace":"مساحة العمل","chat":"المحادثة","explore":"استكشف","projects":"المشروعات","library":"المكتبة","soon":"قريبًا","tagline":"فكّر أبعد","status":"الأنظمة جاهزة","signIn":"تسجيل الدخول","headline":"افسح المجال","possible":"لكل ما هو ممكن.","intro":"مساحة واحدة لأسئلتك وأفكارك وملفاتك وأعمالك التي تدفعك للأمام.","placeholder":"اسأل EMP AI عن أي شيء...","attach":"إرفاق","image":"صورة","voice":"صوت","pace":"مساحة عملك، وتيرتك","enter":"Enter للإرسال · Shift + Enter لسطر جديد","start":"مكان جيد للبدء","developed":"تطوير يوسف علي","you":"أنت","thinking":"يفكر EMP AI الآن…"},"fr":{"newChat":"Nouvelle conversation","workspace":"ESPACE DE TRAVAIL","chat":"Discussion","explore":"Explorer","projects":"Projets","library":"Bibliothèque","soon":"BIENTÔT","tagline":"VOIR PLUS LOIN","status":"Systèmes prêts","signIn":"Se connecter","headline":"Faites place à","possible":"tous les possibles.","intro":"Un espace pour vos questions, idées, fichiers et projets.","placeholder":"Demandez n’importe quoi à EMP AI…","attach":"Joindre","image":"Image","voice":"Voix","pace":"Votre espace, votre rythme","enter":"Entrée pour envoyer · Maj + Entrée pour une ligne","start":"UN BON POINT DE DÉPART","developed":"Développé par Youssef Ali","you":"Vous","thinking":"EMP AI réfléchit…"},"es":{"newChat":"Nueva conversación","workspace":"ESPACIO DE TRABAJO","chat":"Chat","explore":"Explorar","projects":"Proyectos","library":"Biblioteca","soon":"PRONTO","tagline":"PIENSA MÁS ALLÁ","status":"Sistemas listos","signIn":"Iniciar sesión","headline":"Haz espacio para","possible":"lo que es posible.","intro":"Un espacio para tus preguntas, ideas, archivos y proyectos.","placeholder":"Pregunta lo que quieras a EMP AI…","attach":"Adjuntar","image":"Imagen","voice":"Voz","pace":"Tu espacio, a tu ritmo","enter":"Enter para enviar · Shift + Enter para nueva línea","start":"UN BUEN LUGAR PARA EMPEZAR","developed":"Desarrollado por Youssef Ali","you":"Tú","thinking":"EMP AI está pensando…"},"de":{"newChat":"Neues Gespräch","workspace":"ARBEITSBEREICH","chat":"Chat","explore":"Entdecken","projects":"Projekte","library":"Bibliothek","soon":"BALD","tagline":"WEITERDENKEN","status":"Systeme bereit","signIn":"Anmelden","headline":"Schaffe Raum für","possible":"neue Möglichkeiten.","intro":"Ein Ort für Fragen, Ideen, Dateien und Projekte.","placeholder":"Frage EMP AI etwas…","attach":"Anhang","image":"Bild","voice":"Sprache","pace":"Dein Arbeitsbereich, dein Tempo","enter":"Enter zum Senden · Shift + Enter für neue Zeile","start":"EIN GUTER START","developed":"Entwickelt von Youssef Ali","you":"Du","thinking":"EMP AI denkt nach…"},"pt":{"newChat":"Nova conversa","workspace":"ESPAÇO DE TRABALHO","chat":"Conversa","explore":"Explorar","projects":"Projetos","library":"Biblioteca","soon":"EM BREVE","tagline":"PENSE ALÉM","status":"Sistemas prontos","signIn":"Entrar","headline":"Abra espaço para","possible":"o que é possível.","intro":"Um espaço para perguntas, ideias, arquivos e projetos.","placeholder":"Pergunte qualquer coisa ao EMP AI…","attach":"Anexar","image":"Imagem","voice":"Voz","pace":"Seu espaço, seu ritmo","enter":"Enter para enviar · Shift + Enter para nova linha","start":"UM BOM COMEÇO","developed":"Desenvolvido por Youssef Ali","you":"Você","thinking":"EMP AI está pensando…"},"hi":{"newChat":"नई बातचीत","workspace":"कार्यस्थल","chat":"चैट","explore":"खोजें","projects":"प्रोजेक्ट","library":"लाइब्रेरी","soon":"जल्द","tagline":"आगे सोचें","status":"सिस्टम तैयार","signIn":"साइन इन","headline":"जगह बनाएं","possible":"नई संभावनाओं के लिए।","intro":"आपके सवालों, विचारों, फ़ाइलों और काम के लिए एक जगह।","placeholder":"EMP AI से कुछ भी पूछें…","attach":"संलग्न करें","image":"छवि","voice":"आवाज़","pace":"आपका कार्यस्थल, आपकी गति","enter":"भेजने के लिए Enter · नई पंक्ति के लिए Shift + Enter","start":"शुरू करने के लिए अच्छी जगह","developed":"Youssef Ali द्वारा विकसित","you":"आप","thinking":"EMP AI सोच रहा है…"},"zh":{"newChat":"新对话","workspace":"工作区","chat":"聊天","explore":"探索","projects":"项目","library":"资料库","soon":"即将推出","tagline":"突破思维","status":"系统就绪","signIn":"登录","headline":"为可能性","possible":"留出空间。","intro":"集中处理问题、想法、文件和工作。","placeholder":"向 EMP AI 提问…","attach":"附件","image":"图片","voice":"语音","pace":"你的工作区，你的节奏","enter":"Enter 发送 · Shift + Enter 换行","start":"从这里开始","developed":"由 Youssef Ali 开发","you":"你","thinking":"EMP AI 正在思考…"},"ja":{"newChat":"新しい会話","workspace":"ワークスペース","chat":"チャット","explore":"探索","projects":"プロジェクト","library":"ライブラリ","soon":"近日公開","tagline":"その先を考える","status":"システム準備完了","signIn":"ログイン","headline":"可能性のために","possible":"余白をつくろう。","intro":"質問、アイデア、ファイル、仕事のための場所。","placeholder":"EMP AI に何でも聞いてください…","attach":"添付","image":"画像","voice":"音声","pace":"あなたの空間、あなたのペース","enter":"Enter で送信 · Shift + Enter で改行","start":"ここから始めよう","developed":"Youssef Ali 制作","you":"あなた","thinking":"EMP AI が考えています…"},"tr":{"newChat":"Yeni sohbet","workspace":"ÇALIŞMA ALANI","chat":"Sohbet","explore":"Keşfet","projects":"Projeler","library":"Kütüphane","soon":"YAKINDA","tagline":"ÖTESİNİ DÜŞÜN","status":"Sistemler hazır","signIn":"Giriş yap","headline":"Yer aç","possible":"mümkün olan her şeye.","intro":"Sorularınız, fikirleriniz, dosyalarınız ve işleriniz için tek alan.","placeholder":"EMP AI'ye her şeyi sor…","attach":"Ekle","image":"Görsel","voice":"Ses","pace":"Çalışma alanın, senin hızın","enter":"Göndermek için Enter · Yeni satır için Shift + Enter","start":"BAŞLAMAK İÇİN İYİ BİR YER","developed":"Youssef Ali tarafından geliştirildi","you":"Sen","thinking":"EMP AI düşünüyor…"}};
 const languageOptions=[{code:"auto",label:"🌐 Auto"},{code:"en",label:"English"},{code:"ar",label:"العربية"},{code:"fr",label:"Français"},{code:"es",label:"Español"},{code:"de",label:"Deutsch"},{code:"pt",label:"Português"},{code:"hi",label:"हिन्दी"},{code:"zh",label:"中文"},{code:"ja",label:"日本語"},{code:"tr",label:"Türkçe"}];
@@ -52,6 +54,11 @@ export default function Home() {
   const [copiedIndex,setCopiedIndex] = useState<number | null>(null);
   const [error,setError] = useState("");
   const [started,setStarted] = useState(false);
+  const [workspaceView,setWorkspaceView] = useState<"chat"|"library"|"projects">("chat");
+  const [libraryItems,setLibraryItems] = useState<LibraryItem[]>([]);
+  const [projectItems,setProjectItems] = useState<ProjectItem[]>([]);
+  const [workspaceBusy,setWorkspaceBusy] = useState(false);
+  const [workspaceNotice,setWorkspaceNotice] = useState("");
 
   useEffect(() => {
     const savedLanguage = localStorage.getItem("emp-ai-language");
@@ -193,6 +200,69 @@ export default function Home() {
       .then(({ error }) => { if (error) setAuthMessage("تعذر حفظ المحادثات على السحابة: " + error.message); });
   }, [conversations, activeChatId, authUser?.id, cloudReady]);
 
+  useEffect(() => {
+    if (!supabase || !authUser) { setLibraryItems([]); setProjectItems([]); return; }
+    let cancelled = false;
+    (async () => {
+      const [files, projects] = await Promise.all([
+        supabase.from("library_files").select("id,name,path,mime_type,size,created_at").order("created_at", { ascending: false }),
+        supabase.from("projects").select("id,name,description,created_at").order("created_at", { ascending: false })
+      ]);
+      if (cancelled) return;
+      if (!files.error) setLibraryItems((files.data || []) as LibraryItem[]);
+      if (!projects.error) setProjectItems((projects.data || []) as ProjectItem[]);
+    })();
+    return () => { cancelled = true; };
+  }, [authUser?.id]);
+
+  async function uploadLibraryFiles(files: FileList | File[]) {
+    if (!supabase || !authUser) { setWorkspaceNotice("سجّل الدخول أولًا لحفظ ملفاتك في المكتبة."); setAuthOpen(true); return; }
+    const chosen = Array.from(files);
+    if (!chosen.length) return;
+    setWorkspaceBusy(true); setWorkspaceNotice("");
+    try {
+      for (const file of chosen) {
+        if (file.size > 50 * 1024 * 1024) throw new Error(`حجم ${file.name} أكبر من 50 MB.`);
+        const safeName = file.name.replace(/[^\\w.\-\u0600-\u06FF]/g, "_");
+        const path = `${authUser.id}/${Date.now()}-${safeName}`;
+        const uploaded = await supabase.storage.from("emp-ai-files").upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
+        if (uploaded.error) throw uploaded.error;
+        const saved = await supabase.from("library_files").insert({ user_id: authUser.id, name: file.name, path, mime_type: file.type || "application/octet-stream", size: file.size }).select("id,name,path,mime_type,size,created_at").single();
+        if (saved.error) throw saved.error;
+        setLibraryItems(current => [saved.data as LibraryItem, ...current]);
+      }
+      setWorkspaceNotice("تم حفظ الملفات في مكتبتك.");
+    } catch (e) { setWorkspaceNotice(e instanceof Error ? e.message : "تعذر رفع الملفات."); }
+    finally { setWorkspaceBusy(false); }
+  }
+
+  async function createProject() {
+    const name = window.prompt("اسم المشروع الجديد؟");
+    if (!name?.trim()) return;
+    if (!supabase || !authUser) { setWorkspaceNotice("سجّل الدخول أولًا لإنشاء مشروع محفوظ."); setAuthOpen(true); return; }
+    setWorkspaceBusy(true); setWorkspaceNotice("");
+    const result = await supabase.from("projects").insert({ user_id: authUser.id, name: name.trim(), description: "" }).select("id,name,description,created_at").single();
+    if (result.error) setWorkspaceNotice(result.error.message);
+    else setProjectItems(current => [result.data as ProjectItem, ...current]);
+    setWorkspaceBusy(false);
+  }
+
+  async function deleteLibraryItem(item: LibraryItem) {
+    if (!supabase) return;
+    const removed = await supabase.storage.from("emp-ai-files").remove([item.path]);
+    if (removed.error) { setWorkspaceNotice(removed.error.message); return; }
+    const row = await supabase.from("library_files").delete().eq("id", item.id);
+    if (row.error) { setWorkspaceNotice(row.error.message); return; }
+    setLibraryItems(current => current.filter(file => file.id !== item.id));
+  }
+
+  async function openLibraryItem(item: LibraryItem) {
+    if (!supabase) return;
+    const result = await supabase.storage.from("emp-ai-files").createSignedUrl(item.path, 60 * 5);
+    if (result.error) { setWorkspaceNotice(result.error.message); return; }
+    window.open(result.data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+
   async function submitAuth() {
     if (!supabase) { setAuthMessage("أضف إعدادات Supabase في Vercel أولًا."); return; }
     setAuthBusy(true); setAuthMessage("");
@@ -283,7 +353,7 @@ export default function Home() {
       <div className="brand"><div className="brand-mark"><span>✳</span></div><div><b>EMP <i>AI</i></b><small>{locale.tagline}</small></div><button className="mobile-close" onClick={()=>setMenu(false)}><X size={18}/></button></div>
       <button className="new-chat" onClick={newChat}><Plus size={17}/> {locale.newChat} <span>⌘ K</span></button>
       <div className="side-label">{locale.workspace}</div>
-      <nav><button className="nav-active" onClick={()=>{setStarted(messages.length>0);setMenu(false)}}><MessageSquare size={17}/> {locale.chat} <span className="nav-dot"/></button><button onClick={()=>{setMenu(false);setError("Explore is coming soon.")}}><Compass size={17}/> {locale.explore}</button><button onClick={()=>setError("Projects are coming soon.")}><Layers3 size={17}/> {locale.projects} <span className="soon">{locale.soon}</span></button><button onClick={()=>setError("Library is coming soon.")}><FileText size={17}/> {locale.library} <span className="soon">{locale.soon}</span></button></nav>
+      <nav><button className={workspaceView==="chat"?"nav-active":""} onClick={()=>{setWorkspaceView("chat");setMenu(false)}}><MessageSquare size={17}/> {locale.chat} {workspaceView==="chat"&&<span className="nav-dot"/>}</button><button onClick={()=>{setMenu(false);setError("Explore is coming soon.")}}><Compass size={17}/> {locale.explore}</button><button className={workspaceView==="projects"?"nav-active":""} onClick={()=>{setWorkspaceView("projects");setMenu(false);setWorkspaceNotice("")}}><Layers3 size={17}/> {locale.projects}</button><button className={workspaceView==="library"?"nav-active":""} onClick={()=>{setWorkspaceView("library");setMenu(false);setWorkspaceNotice("")}}><FileText size={17}/> {locale.library}</button></nav>
       <div className="history-heading">RECENT CHATS</div>
       <div className="history-search"><Search size={13}/><input value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)} placeholder="Search conversations"/></div>
       <div className="history-list">{conversations.filter(chat=>chat.messages.length>0 && chat.title.toLowerCase().includes(historyQuery.toLowerCase())).map(chat=><div className={chat.id===activeChatId?"history-item selected":"history-item"} key={chat.id}><button className="history-open" onClick={()=>openChat(chat)} title={chat.title}><MessageSquare size={14}/><span>{chat.title}</span></button><button className="history-delete" onClick={()=>deleteChat(chat.id)} aria-label="Delete conversation" title="Delete conversation"><X size={13}/></button></div>)}</div>
@@ -294,7 +364,7 @@ export default function Home() {
       <header className="topbar"><button className="menu-toggle" onClick={()=>setMenu(true)}><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{started?locale.chat:locale.newChat}</b></div><div className="top-actions"><span className="status"><span/> {locale.status}</span><label className="language-picker" aria-label="Language"><Globe2 size={16}/><select value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.code} value={option.code}>{option.label}</option>)}</select></label>{authUser ? <button className="sign-in" onClick={signOut}><LogOut size={14}/> {authUser.email?.split("@")[0] || "Account"}</button> : <button className="sign-in" onClick={()=>{setAuthOpen(true);setAuthMessage("");}}><LockKeyhole size={14}/> {locale.signIn}</button>}</div></header>
       <div className={started?"content chat-content":"content"}>
         {!started&&<><div className="hero-orb orb-one"/><div className="hero-orb orb-two"/><div className="hero-orb orb-three"/></>}
-        <div className={started?"hero chat-hero":"hero"}>
+        {workspaceView === "chat" ? <div className={started?"hero chat-hero":"hero"}>
           {!started&&<div className="hero-intro">
             <div className="eyebrow"><span className="eyebrow-spark"><Sparkles size={13}/></span> YOUR INTELLIGENCE, EXPANDED <span className="eyebrow-line"/></div>
             <h1>{locale.headline}<br/><span>{locale.possible}</span></h1>
@@ -313,6 +383,17 @@ export default function Home() {
           </div>
           {!started&&<><div className="suggestion-heading">{locale.start} <span/></div><div className="suggestions">{suggestions.map((s,i)=><button className="suggestion" key={s.title} onClick={()=>send(["Help me understand a document and extract its key ideas.","Analyze an image and explain what it shows.","Help me build a small software project step by step.","Research an interesting topic and compare different perspectives."][i])}><span className="suggestion-icon">{s.icon}</span><span><b>{s.title}</b><small>{s.desc}</small></span><ArrowUp size={15} className="suggestion-arrow"/></button>)}</div><div className="capabilities"><span><Sparkles size={14}/> Thoughtful by design</span><i/><span><Layers3 size={14}/> Multimodal workspace</span><i/><span><Zap size={14}/> Built to move ideas forward</span></div></>}
         </div>
+        </div> : <section className="workspace-panel">
+          <div className="workspace-heading"><div><span className="eyebrow">{workspaceView === "library" ? "YOUR FILE SPACE" : "YOUR WORKSPACE"}</span><h1>{workspaceView === "library" ? "مكتبتك" : "مشاريعك"}</h1><p>{workspaceView === "library" ? "اجمع ملفاتك ومستنداتك ووسائطك في مكان واحد." : "نظّم أفكارك وأعمالك ومشاريعك القادمة."}</p></div>
+          {workspaceView === "library" ? <label className="workspace-primary"><Plus size={16}/> {workspaceBusy ? "جارٍ الرفع…" : "رفع ملفات"}<input type="file" multiple hidden accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.md,.csv,.json,.xlsx,.pptx" disabled={workspaceBusy} onChange={e=>{if(e.target.files) uploadLibraryFiles(e.target.files);e.currentTarget.value="";}}/></label> : <button className="workspace-primary" onClick={createProject} disabled={workspaceBusy}><FolderPlus size={16}/> مشروع جديد</button>}
+          </div>
+          {workspaceNotice && <div className="workspace-notice">{workspaceNotice}</div>}
+          {!authUser && <div className="workspace-empty"><LockKeyhole size={26}/><b>سجّل الدخول لتفعيل {workspaceView === "library" ? "المكتبة" : "المشاريع"}</b><p>سيتم حفظ ملفاتك ومشاريعك في حسابك ومزامنتها بين أجهزتك.</p><button onClick={()=>setAuthOpen(true)}>تسجيل الدخول</button></div>}
+          {authUser && workspaceView === "library" && <div className="workspace-grid">{libraryItems.map(item=><article className="workspace-card" key={item.id}><div className="workspace-file-icon">{item.mime_type.startsWith("image/")?<ImageIcon/>:item.mime_type.startsWith("video/")?<FileVideo/>:item.mime_type.startsWith("audio/")?<Music/>:<FileText/>}</div><b title={item.name}>{item.name}</b><small>{(item.size/1024/1024).toFixed(2)} MB · {new Date(item.created_at).toLocaleDateString()}</small><div className="workspace-card-actions"><button onClick={()=>openLibraryItem(item)}><ExternalLink size={14}/> فتح</button><button onClick={()=>deleteLibraryItem(item)} aria-label="حذف"><Trash2 size={14}/></button></div></article>)}
+          {!libraryItems.length && <div className="workspace-empty"><FileText size={27}/><b>مكتبتك لسه فاضية</b><p>ارفع صور أو فيديوهات أو ملفات أو تسجيلات صوتية للرجوع إليها لاحقًا.</p></div>}</div>}
+          {authUser && workspaceView === "projects" && <div className="workspace-grid">{projectItems.map(project=><article className="workspace-card project-card" key={project.id}><div className="workspace-file-icon"><Layers3/></div><b>{project.name}</b><small>تم الإنشاء {new Date(project.created_at).toLocaleDateString()}</small><p>{project.description || "مساحة عمل جديدة — أضف تفاصيل مشروعك لاحقًا."}</p></article>)}
+          {!projectItems.length && <div className="workspace-empty"><FolderPlus size={27}/><b>ابدأ أول مشروع</b><p>أنشئ مساحة مستقلة لتنظيم أفكارك وملفاتك.</p><button onClick={createProject}>إنشاء مشروع</button></div>}</div>}
+        </section>}
         <footer className="footer"><span>© 2026 EMP AI</span><span>Intelligence, in every form.</span><span>{locale.developed}</span><a href="mailto:hello@empai.example">Contact</a></footer>
       </div>
     </section>
