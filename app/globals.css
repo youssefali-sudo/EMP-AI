@@ -96,3 +96,5 @@
 .workspace-empty button{border:0;border-radius:8px;background:#0f172a;color:#fff;padding:9px 14px;font-size:11px;margin-top:6px}
 .shell[dir="rtl"] .workspace-heading{direction:rtl}
 @media(max-width:650px){.workspace-panel{width:calc(100% - 30px);margin:35px auto}.workspace-heading{align-items:flex-start;flex-direction:column}.workspace-heading h1{font-size:40px}.workspace-primary{align-self:stretch;justify-content:center}.workspace-grid{grid-template-columns:1fr 1fr;gap:9px}.workspace-card{padding:12px}.workspace-card>b{font-size:11px}.workspace-empty{grid-column:1/-1}}
+
+.pending-attachment{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 14px 8px;padding:7px 10px;border-radius:9px;background:#eef5ff;color:#315b9b;font-size:11px}.pending-attachment button{border:0;background:transparent;color:inherit;display:grid;place-items:center;padding:3px}
