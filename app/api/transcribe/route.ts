@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const engineUrl = process.env.EMP_AI_ENGINE_URL;
   if (!engineUrl) return Response.json({ error: "EMP AI engine is not configured." }, { status: 503 });
   try {
-    const upstream = await fetch(engineUrl.replace(/\/$/, "") + "/api/transcribe", {
+    const upstream = await fetch(engineUrl.replace(/\/api\/chat\/?$/, "").replace(/\/$/, "") + "/api/transcribe", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Origin": "https://emp-ai-eight.vercel.app" },
       body: JSON.stringify({ audio }),
