@@ -23,11 +23,22 @@ export default {
       const message = typeof body?.message === "string" ? body.message.trim() : "";
       if (!message) return Response.json({ error: "Write a message first." }, { status: 400 });
       if (message.length > 12000) return Response.json({ error: "Message is too long." }, { status: 413 });
+      const history = Array.isArray(body?.messages)
+        ? body.messages.slice(-20).filter((item) =>
+            item &&
+            (item.role === "user" || item.role === "assistant") &&
+            typeof item.content === "string" &&
+            item.content.trim().length > 0
+          ).map((item) => ({ role: item.role, content: item.content.slice(0, 12000) }))
+        : [{ role: "user", content: message }];
+      if (!history.length || history[history.length - 1].role !== "user") {
+        history.push({ role: "user", content: message });
+      }
       const model = "@cf/zai-org/glm-4.7-flash";
       const result = await env.AI.run(model, {
         messages: [
-          { role: "system", content: "You are EMP AI, a helpful and accurate assistant. Reply in the user's language. Be clear and practical. Do not reveal private reasoning." },
-          { role: "user", content: message }
+          { role: "system", content: "You are EMP AI, a helpful and accurate assistant. Reply in the user's language. Be clear and practical. Use the previous messages as context and maintain continuity. Do not reveal private reasoning." },
+          ...history
         ],
         max_tokens: 768,
         temperature: 0.6
