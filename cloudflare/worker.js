@@ -1,5 +1,30 @@
 const recentRequests = new Map();
 
+function extractText(result) {
+  const candidates = [
+    result?.response,
+    result?.output_text,
+    result?.choices?.[0]?.message?.content,
+    result?.result?.response,
+    result?.result?.choices?.[0]?.message?.content
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+    if (Array.isArray(candidate)) {
+      const joined = candidate
+        .map((part) => typeof part === "string" ? part : typeof part?.text === "string" ? part.text : "")
+        .filter(Boolean)
+        .join("\n")
+        .trim();
+      if (joined) return joined;
+    }
+    if (candidate && typeof candidate === "object" && typeof candidate.text === "string" && candidate.text.trim()) {
+      return candidate.text.trim();
+    }
+  }
+  return "";
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -50,11 +75,20 @@ export default {
           { role: "system", content: systemPrompt },
           ...history
         ],
-        max_tokens: 768,
-        temperature: 0.6
+        max_completion_tokens: 768,
+        temperature: 0.6,
+        chat_template_kwargs: { enable_thinking: false }
       });
-      const text = result?.response || result?.choices?.[0]?.message?.content || result?.result?.response;
-      if (typeof text !== "string" || !text.trim()) return Response.json({ error: "The AI model returned an empty response. Please try again." }, { status: 502 });
+      const text = extractText(result);
+      if (!text) {
+        console.error("EMP AI returned no text", JSON.stringify({
+          resultType: typeof result,
+          resultKeys: result && typeof result === "object" ? Object.keys(result) : [],
+          choicesLength: Array.isArray(result?.choices) ? result.choices.length : null,
+          firstChoiceKeys: result?.choices?.[0]?.message ? Object.keys(result.choices[0].message) : []
+        }));
+        return Response.json({ error: "The AI model returned an empty response. Please try again." }, { status: 502 });
+      }
       return Response.json({ text, model, provider: "cloudflare-workers-ai", usage: result?.usage || null });
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
