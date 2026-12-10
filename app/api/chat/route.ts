@@ -1,7 +1,7 @@
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  let body: { message?: unknown };
+  let body: { message?: unknown; messages?: unknown };
 
   try {
     body = await request.json() as { message?: unknown };
@@ -13,6 +13,8 @@ export async function POST(request: Request) {
   if (!message) return Response.json({ error: "Write a message first." }, { status: 400 });
   if (message.length > 12000) return Response.json({ error: "Message is too long." }, { status: 413 });
 
+  const history = Array.isArray(body.messages) ? body.messages.slice(-20).filter((item): item is { role: "user" | "assistant"; content: string } => !!item && typeof item === "object" && ((item as { role?: unknown }).role === "user" || (item as { role?: unknown }).role === "assistant") && typeof (item as { content?: unknown }).content === "string").map((item) => ({ role: item.role, content: item.content.slice(0, 12000) })) : [{ role: "user" as const, content: message }];
+
   const engineUrl = process.env.EMP_AI_ENGINE_URL;
   if (!engineUrl) return Response.json({ error: "EMP AI free engine is not configured." }, { status: 503 });
 
@@ -23,7 +25,7 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
         "Origin": "https://emp-ai-eight.vercel.app"
       },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, messages: history }),
       cache: "no-store",
       signal: AbortSignal.timeout(55000)
     });
