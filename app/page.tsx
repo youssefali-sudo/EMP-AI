@@ -138,18 +138,39 @@ export default function Home() {
       const { data, error } = await supabase.from("conversations").select("id,title,agent_id,messages,updated_at").order("updated_at", { ascending: false }).limit(50);
       if (cancelled) return;
       if (error) { setAuthMessage("تعذر تحميل المحادثات من Supabase: " + error.message); setCloudReady(true); return; }
-      if (data?.length) {
-        const loaded: ChatSession[] = data.map((row) => ({ id: row.id, title: row.title, agent: (row.agent_id || "general") as AgentId, messages: Array.isArray(row.messages) ? row.messages as ChatMessage[] : [], updatedAt: new Date(row.updated_at).getTime() }));
-        setConversations(loaded);
-        const active = loaded[0];
-        setActiveChatId(active.id); setMessages(active.messages); setSelectedAgent(active.agent || "general"); setStarted(active.messages.length > 0);
-      } else {
-        setConversations((current) => {
-          const migrated = current.map((chat) => ({ ...chat, id: /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(chat.id) ? chat.id : crypto.randomUUID() }));
-          const oldIndex = current.findIndex((chat) => chat.id === activeChatId);
-          if (oldIndex >= 0) setActiveChatId(migrated[oldIndex].id);
-          return migrated;
-        });
+      const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+      let localChats: ChatSession[] = [];
+      try {
+        const raw = localStorage.getItem("emp-ai-conversations");
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) {
+          localChats = parsed.filter((chat) => chat && typeof chat.id === "string" && Array.isArray(chat.messages)).map((chat) => ({
+            ...chat,
+            id: isUuid(chat.id) ? chat.id : crypto.randomUUID(),
+            title: typeof chat.title === "string" ? chat.title : "New conversation",
+            agent: (chat.agent || "general") as AgentId,
+            messages: chat.messages.filter((item: unknown): item is ChatMessage => !!item && typeof item === "object" && (((item as ChatMessage).role === "user") || ((item as ChatMessage).role === "assistant")) && typeof (item as ChatMessage).content === "string"),
+            updatedAt: typeof chat.updatedAt === "number" ? chat.updatedAt : Date.now()
+          }));
+        }
+      } catch { localChats = []; }
+
+      const cloudChats: ChatSession[] = (data || []).map((row) => ({
+        id: row.id, title: row.title, agent: (row.agent_id || "general") as AgentId,
+        messages: Array.isArray(row.messages) ? row.messages as ChatMessage[] : [],
+        updatedAt: new Date(row.updated_at).getTime()
+      }));
+      const cloudIds = new Set(cloudChats.map((chat) => chat.id));
+      const merged = [...cloudChats, ...localChats.filter((chat) => !cloudIds.has(chat.id))]
+        .sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 50);
+
+      setConversations(merged);
+      if (merged.length) {
+        const active = merged[0];
+        setActiveChatId(active.id);
+        setMessages(active.messages);
+        setSelectedAgent(active.agent || "general");
+        setStarted(active.messages.length > 0);
       }
       setCloudReady(true);
     })();
@@ -158,13 +179,15 @@ export default function Home() {
 
   useEffect(() => {
     if (!supabase || !authUser || !cloudReady || !conversations.length) return;
-    const active = conversations.find((chat) => chat.id === activeChatId);
-    if (!active) return;
-    supabase.from("conversations").upsert({
-      id: active.id, user_id: authUser.id, title: active.title,
-      agent_id: active.agent || "general", messages: active.messages,
-      updated_at: new Date(active.updatedAt).toISOString()
-    }).then(({ error }) => { if (error) setAuthMessage("تعذر حفظ المحادثة على السحابة: " + error.message); });
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const rows = conversations.filter((chat) => uuidPattern.test(chat.id)).map((chat) => ({
+      id: chat.id, user_id: authUser.id, title: chat.title,
+      agent_id: chat.agent || "general", messages: chat.messages,
+      updated_at: new Date(chat.updatedAt).toISOString()
+    }));
+    if (!rows.length) return;
+    supabase.from("conversations").upsert(rows, { onConflict: "id" })
+      .then(({ error }) => { if (error) setAuthMessage("تعذر حفظ المحادثات على السحابة: " + error.message); });
   }, [conversations, activeChatId, authUser?.id, cloudReady]);
 
   async function submitAuth() {
