@@ -144,7 +144,12 @@ export default function Home() {
         const active = loaded[0];
         setActiveChatId(active.id); setMessages(active.messages); setSelectedAgent(active.agent || "general"); setStarted(active.messages.length > 0);
       } else {
-        setConversations((current) => current.map((chat) => ({ ...chat, id: /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(chat.id) ? chat.id : crypto.randomUUID() })));
+        setConversations((current) => {
+          const migrated = current.map((chat) => ({ ...chat, id: /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(chat.id) ? chat.id : crypto.randomUUID() }));
+          const oldIndex = current.findIndex((chat) => chat.id === activeChatId);
+          if (oldIndex >= 0) setActiveChatId(migrated[oldIndex].id);
+          return migrated;
+        });
       }
       setCloudReady(true);
     })();
