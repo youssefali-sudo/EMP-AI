@@ -450,7 +450,7 @@ export default function Home() {
       <header className="topbar"><button className="menu-toggle" onClick={()=>setMenu(true)}><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{started?locale.chat:locale.newChat}</b></div><div className="top-actions"><span className="status"><span/> {locale.status}</span><label className="language-picker" aria-label="Language"><Globe2 size={16}/><select value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.code} value={option.code}>{option.label}</option>)}</select></label>{authUser ? <button className="sign-in" onClick={signOut}><LogOut size={14}/> {authUser.email?.split("@")[0] || "Account"}</button> : <button className="sign-in" onClick={()=>{setAuthOpen(true);setAuthMessage("");}}><LockKeyhole size={14}/> {locale.signIn}</button>}</div></header>
       <div className={started?"content chat-content":"content"}>
         {!started&&<><div className="hero-orb orb-one"/><div className="hero-orb orb-two"/><div className="hero-orb orb-three"/></>}
-        {workspaceView === "chat" ? <div className={started?"hero chat-hero":"hero"}>
+        {workspaceView === "chat" && <div className={started?"hero chat-hero":"hero"}>
           {!started&&<div className="hero-intro">
             <div className="eyebrow"><span className="eyebrow-spark"><Sparkles size={13}/></span> YOUR INTELLIGENCE, EXPANDED <span className="eyebrow-line"/></div>
             <h1>{locale.headline}<br/><span>{locale.possible}</span></h1>
@@ -469,7 +469,8 @@ export default function Home() {
           </div>
           {!started&&<><div className="suggestion-heading">{locale.start} <span/></div><div className="suggestions">{suggestions.map((s,i)=><button className="suggestion" key={s.title} onClick={()=>send(["Help me understand a document and extract its key ideas.","Analyze an image and explain what it shows.","Help me build a small software project step by step.","Research an interesting topic and compare different perspectives."][i])}><span className="suggestion-icon">{s.icon}</span><span><b>{s.title}</b><small>{s.desc}</small></span><ArrowUp size={15} className="suggestion-arrow"/></button>)}</div><div className="capabilities"><span><Sparkles size={14}/> Thoughtful by design</span><i/><span><Layers3 size={14}/> Multimodal workspace</span><i/><span><Zap size={14}/> Built to move ideas forward</span></div></>}
         </div>
-        : <section className="workspace-panel">
+        </div>}
+        {workspaceView !== "chat" && <section className="workspace-panel">
           <div className="workspace-heading"><div><span className="eyebrow">{workspaceView === "library" ? "YOUR FILE SPACE" : "YOUR WORKSPACE"}</span><h1>{workspaceView === "library" ? "مكتبتك" : "مشاريعك"}</h1><p>{workspaceView === "library" ? "اجمع ملفاتك ومستنداتك ووسائطك في مكان واحد." : "نظّم أفكارك وأعمالك ومشاريعك القادمة."}</p></div>
           {workspaceView === "library" ? <label className="workspace-primary"><Plus size={16}/> {workspaceBusy ? "جارٍ الرفع…" : "رفع ملفات"}<input type="file" multiple hidden accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.md,.csv,.json,.xlsx,.pptx" disabled={workspaceBusy} onChange={e=>{if(e.target.files) uploadLibraryFiles(e.target.files);e.currentTarget.value="";}}/></label> : <button className="workspace-primary" onClick={createProject} disabled={workspaceBusy}><FolderPlus size={16}/> مشروع جديد</button>}
           </div>
