@@ -228,7 +228,7 @@ export default function Home() {
   function deleteChat(id: string) {
     const remaining = conversations.filter((chat) => chat.id !== id);
     if (id === activeChatId) {
-      const next = remaining[0] || { id: "chat-" + Date.now(), title: "New conversation", messages: [], updatedAt: Date.now() };
+      const next = remaining[0] || { id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "chat-" + Date.now(), title: "New conversation", messages: [], updatedAt: Date.now(), agent: "general" as AgentId };
       setConversations(remaining.length ? remaining : [next]);
       if (supabase && authUser) supabase.from("conversations").delete().eq("id", id);
       setActiveChatId(next.id);
