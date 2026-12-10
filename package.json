@@ -15,7 +15,8 @@
     "react-dom": "^19.0.0",
     "lucide-react": "^0.468.0",
     "@capacitor/android": "^7.4.3",
-    "@capacitor/core": "^7.4.3"
+    "@capacitor/core": "^7.4.3",
+    "@supabase/supabase-js": "^2.57.0"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
