@@ -14,7 +14,7 @@ const agents: { id: AgentId; icon: string; en: string; ar: string; desc: string 
   { id: "writer", icon: "✎", en: "Writer", ar: "كاتب ومحرر", desc: "Write and improve content" },
   { id: "analyst", icon: "◫", en: "Analyst", ar: "محلل", desc: "Reasoning and data analysis" }
 ];
-import { ArrowUp, Sparkles, Paperclip, Image as ImageIcon, Mic, Plus, Menu, MessageSquare, Compass, Code2, FileText, ChevronDown, Globe2, Zap, ShieldCheck, Layers3, X, User, Bot, LogOut, LockKeyhole } from "lucide-react";
+import { ArrowUp, Sparkles, Paperclip, Image as ImageIcon, Mic, Plus, Menu, MessageSquare, Compass, Code2, FileText, ChevronDown, Globe2, Zap, ShieldCheck, Layers3, X, User, Bot, LogOut, LockKeyhole, Search, Copy, Download, RotateCcw } from "lucide-react";
 
 const translations: Record<string, Record<string,string>> = {"en":{"newChat":"New conversation","workspace":"WORKSPACE","chat":"Chat","explore":"Explore","projects":"Projects","library":"Library","soon":"SOON","tagline":"THINK BEYOND","status":"Systems ready","signIn":"Sign in","headline":"Make room for","possible":"what's possible.","intro":"One thoughtful space for your questions, ideas, files, and the work that moves you forward.","placeholder":"Ask EMP AI anything...","attach":"Attach","image":"Image","voice":"Voice","pace":"Your workspace, your pace","enter":"Enter to send · Shift + Enter for a new line","start":"A GOOD PLACE TO START","developed":"Developed by Youssef Ali","you":"You","thinking":"EMP AI is thinking…"},"ar":{"newChat":"محادثة جديدة","workspace":"مساحة العمل","chat":"المحادثة","explore":"استكشف","projects":"المشروعات","library":"المكتبة","soon":"قريبًا","tagline":"فكّر أبعد","status":"الأنظمة جاهزة","signIn":"تسجيل الدخول","headline":"افسح المجال","possible":"لكل ما هو ممكن.","intro":"مساحة واحدة لأسئلتك وأفكارك وملفاتك وأعمالك التي تدفعك للأمام.","placeholder":"اسأل EMP AI عن أي شيء...","attach":"إرفاق","image":"صورة","voice":"صوت","pace":"مساحة عملك، وتيرتك","enter":"Enter للإرسال · Shift + Enter لسطر جديد","start":"مكان جيد للبدء","developed":"تطوير يوسف علي","you":"أنت","thinking":"يفكر EMP AI الآن…"},"fr":{"newChat":"Nouvelle conversation","workspace":"ESPACE DE TRAVAIL","chat":"Discussion","explore":"Explorer","projects":"Projets","library":"Bibliothèque","soon":"BIENTÔT","tagline":"VOIR PLUS LOIN","status":"Systèmes prêts","signIn":"Se connecter","headline":"Faites place à","possible":"tous les possibles.","intro":"Un espace pour vos questions, idées, fichiers et projets.","placeholder":"Demandez n’importe quoi à EMP AI…","attach":"Joindre","image":"Image","voice":"Voix","pace":"Votre espace, votre rythme","enter":"Entrée pour envoyer · Maj + Entrée pour une ligne","start":"UN BON POINT DE DÉPART","developed":"Développé par Youssef Ali","you":"Vous","thinking":"EMP AI réfléchit…"},"es":{"newChat":"Nueva conversación","workspace":"ESPACIO DE TRABAJO","chat":"Chat","explore":"Explorar","projects":"Proyectos","library":"Biblioteca","soon":"PRONTO","tagline":"PIENSA MÁS ALLÁ","status":"Sistemas listos","signIn":"Iniciar sesión","headline":"Haz espacio para","possible":"lo que es posible.","intro":"Un espacio para tus preguntas, ideas, archivos y proyectos.","placeholder":"Pregunta lo que quieras a EMP AI…","attach":"Adjuntar","image":"Imagen","voice":"Voz","pace":"Tu espacio, a tu ritmo","enter":"Enter para enviar · Shift + Enter para nueva línea","start":"UN BUEN LUGAR PARA EMPEZAR","developed":"Desarrollado por Youssef Ali","you":"Tú","thinking":"EMP AI está pensando…"},"de":{"newChat":"Neues Gespräch","workspace":"ARBEITSBEREICH","chat":"Chat","explore":"Entdecken","projects":"Projekte","library":"Bibliothek","soon":"BALD","tagline":"WEITERDENKEN","status":"Systeme bereit","signIn":"Anmelden","headline":"Schaffe Raum für","possible":"neue Möglichkeiten.","intro":"Ein Ort für Fragen, Ideen, Dateien und Projekte.","placeholder":"Frage EMP AI etwas…","attach":"Anhang","image":"Bild","voice":"Sprache","pace":"Dein Arbeitsbereich, dein Tempo","enter":"Enter zum Senden · Shift + Enter für neue Zeile","start":"EIN GUTER START","developed":"Entwickelt von Youssef Ali","you":"Du","thinking":"EMP AI denkt nach…"},"pt":{"newChat":"Nova conversa","workspace":"ESPAÇO DE TRABALHO","chat":"Conversa","explore":"Explorar","projects":"Projetos","library":"Biblioteca","soon":"EM BREVE","tagline":"PENSE ALÉM","status":"Sistemas prontos","signIn":"Entrar","headline":"Abra espaço para","possible":"o que é possível.","intro":"Um espaço para perguntas, ideias, arquivos e projetos.","placeholder":"Pergunte qualquer coisa ao EMP AI…","attach":"Anexar","image":"Imagem","voice":"Voz","pace":"Seu espaço, seu ritmo","enter":"Enter para enviar · Shift + Enter para nova linha","start":"UM BOM COMEÇO","developed":"Desenvolvido por Youssef Ali","you":"Você","thinking":"EMP AI está pensando…"},"hi":{"newChat":"नई बातचीत","workspace":"कार्यस्थल","chat":"चैट","explore":"खोजें","projects":"प्रोजेक्ट","library":"लाइब्रेरी","soon":"जल्द","tagline":"आगे सोचें","status":"सिस्टम तैयार","signIn":"साइन इन","headline":"जगह बनाएं","possible":"नई संभावनाओं के लिए।","intro":"आपके सवालों, विचारों, फ़ाइलों और काम के लिए एक जगह।","placeholder":"EMP AI से कुछ भी पूछें…","attach":"संलग्न करें","image":"छवि","voice":"आवाज़","pace":"आपका कार्यस्थल, आपकी गति","enter":"भेजने के लिए Enter · नई पंक्ति के लिए Shift + Enter","start":"शुरू करने के लिए अच्छी जगह","developed":"Youssef Ali द्वारा विकसित","you":"आप","thinking":"EMP AI सोच रहा है…"},"zh":{"newChat":"新对话","workspace":"工作区","chat":"聊天","explore":"探索","projects":"项目","library":"资料库","soon":"即将推出","tagline":"突破思维","status":"系统就绪","signIn":"登录","headline":"为可能性","possible":"留出空间。","intro":"集中处理问题、想法、文件和工作。","placeholder":"向 EMP AI 提问…","attach":"附件","image":"图片","voice":"语音","pace":"你的工作区，你的节奏","enter":"Enter 发送 · Shift + Enter 换行","start":"从这里开始","developed":"由 Youssef Ali 开发","you":"你","thinking":"EMP AI 正在思考…"},"ja":{"newChat":"新しい会話","workspace":"ワークスペース","chat":"チャット","explore":"探索","projects":"プロジェクト","library":"ライブラリ","soon":"近日公開","tagline":"その先を考える","status":"システム準備完了","signIn":"ログイン","headline":"可能性のために","possible":"余白をつくろう。","intro":"質問、アイデア、ファイル、仕事のための場所。","placeholder":"EMP AI に何でも聞いてください…","attach":"添付","image":"画像","voice":"音声","pace":"あなたの空間、あなたのペース","enter":"Enter で送信 · Shift + Enter で改行","start":"ここから始めよう","developed":"Youssef Ali 制作","you":"あなた","thinking":"EMP AI が考えています…"},"tr":{"newChat":"Yeni sohbet","workspace":"ÇALIŞMA ALANI","chat":"Sohbet","explore":"Keşfet","projects":"Projeler","library":"Kütüphane","soon":"YAKINDA","tagline":"ÖTESİNİ DÜŞÜN","status":"Sistemler hazır","signIn":"Giriş yap","headline":"Yer aç","possible":"mümkün olan her şeye.","intro":"Sorularınız, fikirleriniz, dosyalarınız ve işleriniz için tek alan.","placeholder":"EMP AI'ye her şeyi sor…","attach":"Ekle","image":"Görsel","voice":"Ses","pace":"Çalışma alanın, senin hızın","enter":"Göndermek için Enter · Yeni satır için Shift + Enter","start":"BAŞLAMAK İÇİN İYİ BİR YER","developed":"Youssef Ali tarafından geliştirildi","you":"Sen","thinking":"EMP AI düşünüyor…"}};
 const languageOptions=[{code:"auto",label:"🌐 Auto"},{code:"en",label:"English"},{code:"ar",label:"العربية"},{code:"fr",label:"Français"},{code:"es",label:"Español"},{code:"de",label:"Deutsch"},{code:"pt",label:"Português"},{code:"hi",label:"हिन्दी"},{code:"zh",label:"中文"},{code:"ja",label:"日本語"},{code:"tr",label:"Türkçe"}];
@@ -48,6 +48,8 @@ export default function Home() {
   const [historyLoaded,setHistoryLoaded] = useState(false);
   const [busy,setBusy] = useState(false);
   const [menu,setMenu] = useState(false);
+  const [historyQuery,setHistoryQuery] = useState("");
+  const [copiedIndex,setCopiedIndex] = useState<number | null>(null);
   const [error,setError] = useState("");
   const [started,setStarted] = useState(false);
 
@@ -64,6 +66,7 @@ export default function Home() {
             id: chat.id,
             title: typeof chat.title === "string" ? chat.title : "New conversation",
             updatedAt: typeof chat.updatedAt === "number" ? chat.updatedAt : Date.now(),
+            agent: (chat.agent || "general") as AgentId,
             messages: chat.messages.filter((item: unknown): item is ChatMessage => !!item && typeof item === "object" && (((item as ChatMessage).role === "user") || ((item as ChatMessage).role === "assistant")) && typeof (item as ChatMessage).content === "string")
           }))
           .sort((a, b) => b.updatedAt - a.updatedAt);
@@ -209,12 +212,12 @@ export default function Home() {
 
   function changeLanguage(value: string) { setLanguage(value); localStorage.setItem("emp-ai-language", value); }
 
-  async function send(value=prompt) {
+  async function send(value=prompt, retry=false) {
     const text=value.trim();
     if(!text || busy) return;
-    const nextMessages: ChatMessage[] = [...messages, { role: "user", content: text }];
+    const nextMessages: ChatMessage[] = retry ? messages : [...messages, { role: "user", content: text }];
     setMessages(nextMessages);
-    setPrompt("");
+    if (!retry) setPrompt("");
     setError("");
     setStarted(true);
     setBusy(true);
@@ -228,6 +231,18 @@ export default function Home() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function copyMessage(content: string, index: number) {
+    try { await navigator.clipboard.writeText(content); setCopiedIndex(index); window.setTimeout(() => setCopiedIndex(null), 1800); }
+    catch { setError("تعذر نسخ الرد. تحقق من إذن الحافظة في المتصفح."); }
+  }
+
+  function exportConversation() {
+    const transcript = messages.map((item) => `${item.role === "user" ? "You" : "EMP AI"}\n${item.content}`).join("\n\n---\n\n");
+    const blob = new Blob([transcript], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "EMP-AI-conversation.txt"; anchor.click(); URL.revokeObjectURL(url);
   }
 
   function newChat() {
@@ -270,7 +285,8 @@ export default function Home() {
       <div className="side-label">{locale.workspace}</div>
       <nav><button className="nav-active" onClick={()=>{setStarted(messages.length>0);setMenu(false)}}><MessageSquare size={17}/> {locale.chat} <span className="nav-dot"/></button><button onClick={()=>{setMenu(false);setError("Explore is coming soon.")}}><Compass size={17}/> {locale.explore}</button><button onClick={()=>setError("Projects are coming soon.")}><Layers3 size={17}/> {locale.projects} <span className="soon">{locale.soon}</span></button><button onClick={()=>setError("Library is coming soon.")}><FileText size={17}/> {locale.library} <span className="soon">{locale.soon}</span></button></nav>
       <div className="history-heading">RECENT CHATS</div>
-      <div className="history-list">{conversations.filter(chat=>chat.messages.length>0).map(chat=><div className={chat.id===activeChatId?"history-item selected":"history-item"} key={chat.id}><button className="history-open" onClick={()=>openChat(chat)} title={chat.title}><MessageSquare size={14}/><span>{chat.title}</span></button><button className="history-delete" onClick={()=>deleteChat(chat.id)} aria-label="Delete conversation" title="Delete conversation"><X size={13}/></button></div>)}</div>
+      <div className="history-search"><Search size={13}/><input value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)} placeholder="Search conversations"/></div>
+      <div className="history-list">{conversations.filter(chat=>chat.messages.length>0 && chat.title.toLowerCase().includes(historyQuery.toLowerCase())).map(chat=><div className={chat.id===activeChatId?"history-item selected":"history-item"} key={chat.id}><button className="history-open" onClick={()=>openChat(chat)} title={chat.title}><MessageSquare size={14}/><span>{chat.title}</span></button><button className="history-delete" onClick={()=>deleteChat(chat.id)} aria-label="Delete conversation" title="Delete conversation"><X size={13}/></button></div>)}</div>
       <div className="side-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Zap size={17}/></div><b>Your ideas, amplified.</b><p>Your AI workspace starts here.</p><div className="upgrade-line"/></div><div className="profile"><div className="avatar">E</div><div><b>EMP AI User</b><small>Free workspace</small></div><ChevronDown size={16}/></div></div>
     </aside>
     {menu&&<button className="scrim" onClick={()=>setMenu(false)} aria-label="Close menu"/>}
@@ -285,9 +301,10 @@ export default function Home() {
             <p className="hero-copy">{locale.intro}</p>
           </div>}
           {started&&<div className="conversation" aria-live="polite">
-            {messages.map((message,index) => message.role === "user" ? <div className="user-message" key={`user-${index}`}><span className="message-avatar"><User size={16}/></span><div><b>{locale.you}</b><p>{message.content}</p></div></div> : <div className="assistant-message" key={`assistant-${index}`}><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="answer-text">{message.content}</div></div></div>)}
+            <div className="conversation-toolbar"><span>{messages.length} messages</span><button onClick={exportConversation} disabled={!messages.length}><Download size={14}/> Export chat</button></div>
+            {messages.map((message,index) => message.role === "user" ? <div className="user-message" key={`user-${index}`}><span className="message-avatar"><User size={16}/></span><div><b>{locale.you}</b><p>{message.content}</p></div></div> : <div className="assistant-message" key={`assistant-${index}`}><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="answer-text">{message.content}</div><div className="message-actions"><button onClick={()=>copyMessage(message.content,index)}><Copy size={13}/> {copiedIndex===index?"Copied":"Copy"}</button></div></div></div>)}
             {busy&&<div className="assistant-message"><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="loading-note"><span className="spinner"/> {locale.thinking}</div></div></div>}
-            {error&&<div className="assistant-message"><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="error-note">{error}</div></div></div>}
+            {error&&<div className="assistant-message"><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="error-note">{error}<button className="retry-button" onClick={()=>send(messages.filter(m=>m.role==="user").at(-1)?.content || "",true)} disabled={busy}><RotateCcw size={12}/> Retry</button></div></div></div>}
           </div>}
           <div className="composer-wrap">
             <div className="agent-bar"><span><Bot size={15}/> {activeLanguage==="ar"?"اختر الوكيل":"AI AGENT"}</span><select value={selectedAgent} onChange={e=>setSelectedAgent(e.target.value as AgentId)}>{agents.map(agent=><option key={agent.id} value={agent.id}>{agent.icon} {activeLanguage==="ar"?agent.ar:agent.en}</option>)}</select><small>{agents.find(a=>a.id===selectedAgent)?.desc}</small></div>
