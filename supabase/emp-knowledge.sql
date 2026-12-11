@@ -13,45 +13,13 @@ create table if not exists public.emp_knowledge (
   created_at timestamptz not null default now()
 );
 
--- Replace any previous generated search column with a normal column.
-alter table public.emp_knowledge drop column if exists search_vector;
-alter table public.emp_knowledge
-  add column search_vector tsvector not null default ''::tsvector;
-
-create or replace function public.emp_knowledge_update_vector()
-returns trigger
-language plpgsql
-as $$
-begin
-  new.search_vector := to_tsvector(
-    'simple'::regconfig,
-    coalesce(new.subject,'') || ' ' ||
-    coalesce(new.title,'') || ' ' ||
-    coalesce(array_to_string(new.tags,' '),'') || ' ' ||
-    coalesce(new.content,'')
-  );
-  return new;
-end;
-$$;
-
+-- Use simple substring search instead of a generated/full-text vector.
+-- This avoids generated-column immutability issues across existing schemas.
 drop trigger if exists emp_knowledge_vector_trigger on public.emp_knowledge;
-create trigger emp_knowledge_vector_trigger
-before insert or update of subject, title, content, tags
-on public.emp_knowledge
-for each row execute function public.emp_knowledge_update_vector();
-
--- Rebuild vectors for rows already in the table.
-update public.emp_knowledge
-set search_vector = to_tsvector(
-  'simple'::regconfig,
-  coalesce(subject,'') || ' ' ||
-  coalesce(title,'') || ' ' ||
-  coalesce(array_to_string(tags,' '),'') || ' ' ||
-  coalesce(content,'')
-);
-
-create index if not exists emp_knowledge_search_idx
-  on public.emp_knowledge using gin(search_vector);
+drop function if exists public.emp_knowledge_update_vector();
+drop function if exists public.search_emp_knowledge(text, integer);
+drop index if exists public.emp_knowledge_search_idx;
+alter table public.emp_knowledge drop column if exists search_vector;
 
 alter table public.emp_knowledge enable row level security;
 drop policy if exists "Public can read EMP educational knowledge" on public.emp_knowledge;
@@ -59,14 +27,24 @@ create policy "Public can read EMP educational knowledge"
   on public.emp_knowledge for select to anon, authenticated using (true);
 grant select on public.emp_knowledge to anon, authenticated;
 
-create or replace function public.search_emp_knowledge(search_query text, limit_count integer default 5)
+create function public.search_emp_knowledge(search_query text, limit_count integer default 5)
 returns table(subject text, title text, content text, source text, rank real)
 language sql stable security invoker set search_path = public
 as $$
   select k.subject, k.title, k.content, k.source,
-         ts_rank(k.search_vector, websearch_to_tsquery('simple'::regconfig, coalesce(search_query,''))) as rank
+         case
+           when lower(k.title) like '%' || lower(trim(coalesce(search_query,''))) || '%' then 1.0::real
+           when lower(k.subject) like '%' || lower(trim(coalesce(search_query,''))) || '%' then 0.8::real
+           else 0.5::real
+         end as rank
   from public.emp_knowledge k
-  where k.search_vector @@ websearch_to_tsquery('simple'::regconfig, coalesce(search_query,''))
+  where trim(coalesce(search_query,'')) <> ''
+    and (
+      k.subject ilike '%' || trim(search_query) || '%'
+      or k.title ilike '%' || trim(search_query) || '%'
+      or k.content ilike '%' || trim(search_query) || '%'
+      or array_to_string(k.tags, ' ') ilike '%' || trim(search_query) || '%'
+    )
   order by rank desc, k.subject, k.title
   limit greatest(1, least(coalesce(limit_count,5), 8));
 $$;
