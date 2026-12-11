@@ -34,7 +34,8 @@ export async function POST(request: Request) {
   if (!engineUrl) return Response.json({ error: "EMP AI free engine is not configured." }, { status: 503 });
 
   try {
-    const upstream = await fetch(engineUrl.replace(/\\/$/, "") + "/api/chat", {
+    const chatUrl = /\\/api\\/chat\\/?$/.test(engineUrl) ? engineUrl : engineUrl.replace(/\\/$/, "") + "/api/chat";
+    const upstream = await fetch(chatUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Origin": "https://emp-ai-eight.vercel.app" },
       body: JSON.stringify({ message, messages: history, agent, images, fileText }),
