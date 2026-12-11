@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: "EMP AI",
   webDir: "mobile-shell",
   server: {
-    url: "https://emp-ai-youssefalimf2010-7909.vercel.app",
+    url: "https://emp-ai-eight.vercel.app",
     cleartext: false,
   },
   android: {
