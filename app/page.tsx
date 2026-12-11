@@ -303,6 +303,29 @@ export default function Home() {
     setWorkspaceBusy(false);
   }
 
+  async function editProject(project: ProjectItem) {
+    if (!supabase || !authUser) return;
+    const description = window.prompt("وصف المشروع؟", project.description || "");
+    if (description === null) return;
+    setWorkspaceBusy(true); setWorkspaceNotice("");
+    const result = await supabase.from("projects").update({ description: description.trim() })
+      .eq("id", project.id).eq("user_id", authUser.id)
+      .select("id,name,description,created_at").single();
+    if (result.error) setWorkspaceNotice(result.error.message);
+    else setProjectItems(current => current.map(item => item.id === project.id ? result.data as ProjectItem : item));
+    setWorkspaceBusy(false);
+  }
+
+  async function deleteProject(project: ProjectItem) {
+    if (!supabase || !authUser) return;
+    if (!window.confirm("هل تريد حذف المشروع «" + project.name + "»؟")) return;
+    setWorkspaceBusy(true); setWorkspaceNotice("");
+    const result = await supabase.from("projects").delete().eq("id", project.id).eq("user_id", authUser.id);
+    if (result.error) setWorkspaceNotice(result.error.message);
+    else setProjectItems(current => current.filter(item => item.id !== project.id));
+    setWorkspaceBusy(false);
+  }
+
   async function deleteLibraryItem(item: LibraryItem) {
     if (!supabase) return;
     const removed = await supabase.storage.from("emp-ai-files").remove([item.path]);
@@ -570,7 +593,7 @@ export default function Home() {
           {!authUser && <div className="workspace-empty"><LockKeyhole size={26}/><b>سجّل الدخول لتفعيل {workspaceView === "library" ? "المكتبة" : "المشاريع"}</b><p>سيتم حفظ ملفاتك ومشاريعك في حسابك ومزامنتها بين أجهزتك.</p><button onClick={()=>setAuthOpen(true)}>تسجيل الدخول</button></div>}
           {authUser && workspaceView === "library" && <div className="workspace-grid">{libraryItems.map(item=><article className="workspace-card" key={item.id}><div className="workspace-file-icon">{item.mime_type.startsWith("image/")?<ImageIcon/>:item.mime_type.startsWith("video/")?<FileVideo/>:item.mime_type.startsWith("audio/")?<Music/>:<FileText/>}</div><b title={item.name}>{item.name}</b><small>{(item.size/1024/1024).toFixed(2)} MB · {new Date(item.created_at).toLocaleDateString()}</small><div className="workspace-card-actions"><button onClick={()=>openLibraryItem(item)}><ExternalLink size={14}/> فتح</button><button onClick={()=>deleteLibraryItem(item)} aria-label="حذف"><Trash2 size={14}/></button></div></article>)}
           {!libraryItems.length && <div className="workspace-empty"><FileText size={27}/><b>مكتبتك لسه فاضية</b><p>ارفع صور أو فيديوهات أو ملفات أو تسجيلات صوتية للرجوع إليها لاحقًا.</p></div>}</div>}
-          {authUser && workspaceView === "projects" && <div className="workspace-grid">{projectItems.map(project=><article className="workspace-card project-card" key={project.id}><div className="workspace-file-icon"><Layers3/></div><b>{project.name}</b><small>تم الإنشاء {new Date(project.created_at).toLocaleDateString()}</small><p>{project.description || "مساحة عمل جديدة — أضف تفاصيل مشروعك لاحقًا."}</p></article>)}
+          {authUser && workspaceView === "projects" && <div className="workspace-grid">{projectItems.map(project=><article className="workspace-card project-card" key={project.id}><div className="workspace-file-icon"><Layers3/></div><b>{project.name}</b><small>تم الإنشاء {new Date(project.created_at).toLocaleDateString()}</small><p>{project.description || "مساحة عمل جديدة — أضف تفاصيل مشروعك لاحقًا."}</p><div className="workspace-card-actions"><button onClick={()=>editProject(project)} disabled={workspaceBusy}><FileText size={14}/> تعديل الوصف</button><button onClick={()=>deleteProject(project)} disabled={workspaceBusy} aria-label="حذف المشروع"><Trash2 size={14}/> حذف</button></div></article>)}
           {!projectItems.length && <div className="workspace-empty"><FolderPlus size={27}/><b>ابدأ أول مشروع</b><p>أنشئ مساحة مستقلة لتنظيم أفكارك وملفاتك.</p><button onClick={createProject}>إنشاء مشروع</button></div>}</div>}
         </section>}
         <footer className="footer"><span>© 2026 EMP AI</span><span>Intelligence, in every form.</span><span>{locale.developed}</span><a href="mailto:hello@empai.example">Contact</a></footer>
