@@ -188,9 +188,12 @@ jobs:
           import json, os
           from pathlib import Path
           version = os.environ["RELEASE_VERSION"]
+          major, minor, patch = (int(x) for x in version.split("."))
+          build_number = major * 1000000 + minor * 1000 + patch
           manifest = {
             "appId": "com.empai.app",
             "version": version,
+            "buildNumber": build_number,
             "minimumVersion": "0.1.0",
             "releaseNotes": "إصدار جديد من EMP AI يتضمن تحسينات وإصلاحات.",
             "apkUrl": f"https://github.com/youssefali-sudo/EMP-AI/releases/download/v{version}/EMP-AI-v{version}.apk",
