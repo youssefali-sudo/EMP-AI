@@ -64,6 +64,38 @@ export default function Home() {
   const [workspaceNotice,setWorkspaceNotice] = useState("");
   const [pendingAttachment,setPendingAttachment] = useState<PendingAttachment | null>(null);
   const [mediaBusy,setMediaBusy] = useState(false);
+  const [appUpdate, setAppUpdate] = useState<{ version: string; notes: string; url: string } | null>(null);
+  const [updateChecking, setUpdateChecking] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function checkForAppUpdate() {
+      setUpdateChecking(true);
+      try {
+        const response = await fetch("/app-version.json", { cache: "no-store" });
+        if (!response.ok) return;
+        const release = await response.json();
+        const installed = "0.1.0";
+        const latest = String(release.version || installed);
+        const newer = latest.split(".").map(Number);
+        const current = installed.split(".").map(Number);
+        const isNewer = newer.some((part: number, index: number) =>
+          part > (current[index] || 0) && newer.slice(0, index).every((value: number, i: number) => value === (current[i] || 0))
+        );
+        if (active && isNewer && release.apkUrl) {
+          setAppUpdate({ version: latest, notes: String(release.releaseNotes || "تحسينات وإصلاحات جديدة."), url: String(release.apkUrl) });
+        }
+      } catch {
+        // Update checks are best-effort and must never interrupt chat.
+      } finally {
+        if (active) setUpdateChecking(false);
+      }
+    }
+    checkForAppUpdate();
+    const interval = window.setInterval(checkForAppUpdate, 6 * 60 * 60 * 1000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, []);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
 
@@ -472,6 +504,12 @@ export default function Home() {
   }
 
   return <main className="shell" lang={activeLanguage} dir={rtl ? "rtl" : "ltr"}>
+    {appUpdate && <div style={{position:"fixed",zIndex:1000,top:12,left:"50%",transform:"translateX(-50%)",width:"min(92vw,620px)",background:"#071b49",color:"#fff",border:"1px solid #4d75c8",borderRadius:16,padding:"14px 16px",boxShadow:"0 12px 40px #071b4960",display:"flex",gap:12,alignItems:"center",justifyContent:"space-between"}}>
+      <div style={{minWidth:0}}><b>تحديث جديد من EMP AI · v{appUpdate.version}</b><div style={{fontSize:13,opacity:.85,marginTop:4}}>{appUpdate.notes}</div></div>
+      <a href={appUpdate.url} target="_blank" rel="noreferrer" style={{background:"#fff",color:"#071b49",fontWeight:700,textDecoration:"none",padding:"9px 13px",borderRadius:10,whiteSpace:"nowrap"}}>عرض التحديث</a>
+      <button onClick={()=>setAppUpdate(null)} aria-label="إغلاق إشعار التحديث" style={{background:"transparent",border:0,color:"#fff",fontSize:20,cursor:"pointer"}}>×</button>
+    </div>}
+
     <aside className={menu?"sidebar open":"sidebar"}>
       <div className="brand"><div className="brand-mark"><span>✳</span></div><div><b>EMP <i>AI</i></b><small>{locale.tagline}</small></div><button className="mobile-close" onClick={()=>setMenu(false)}><X size={18}/></button></div>
       <button className="new-chat" onClick={newChat}><Plus size={17}/> {locale.newChat} <span>⌘ K</span></button>
