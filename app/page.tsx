@@ -485,8 +485,8 @@ export default function Home() {
     setBusy(true);
     try {
       let knowledge = "";
-      if (selectedAgent === "educator" && supabase) {
-        const lookup = await supabase.rpc("search_emp_knowledge", { search_query: text || "شرح المرفق", limit_count: 5 });
+      if (supabase) {
+        const lookup = await supabase.rpc("search_emp_knowledge", { search_query: text || "شرح المرفق", limit_count: 8 });
         if (!lookup.error && Array.isArray(lookup.data)) {
           knowledge = lookup.data.map((item: { subject?: string; title?: string; content?: string; source?: string }) =>
             "[" + (item.subject || "عام") + "] " + (item.title || "") + "\n" + (item.content || "") + (item.source ? "\nالمصدر: " + item.source : "")
