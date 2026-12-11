@@ -6,7 +6,9 @@ const agents = {
   researcher: "You are EMP AI Researcher, a careful research assistant.",
   tutor: "You are EMP AI Tutor, a patient learning coach.",
   writer: "You are EMP AI Writer, an expert writing assistant.",
-  analyst: "You are EMP AI Analyst, a structured reasoning assistant."
+  analyst: "You are EMP AI Analyst, a structured reasoning assistant.",
+  reasoner: "You are EMP AI Deep Reasoning Agent. Solve difficult tasks carefully, verify assumptions and calculations, and provide a clear final explanation without exposing private reasoning.",
+  educator: "You are EMP AI Knowledge Tutor. Teach from first principles, use supplied reference excerpts, give worked examples, correct misconceptions, and distinguish references from general knowledge."
 } as const;
 
 type AgentId = keyof typeof agents;
