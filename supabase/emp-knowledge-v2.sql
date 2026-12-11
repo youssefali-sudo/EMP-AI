@@ -114,7 +114,7 @@ set search_path = public
 as $$
   with tokens as (
     select distinct token
-    from regexp_split_to_table(lower(trim(coalesce(search_query, ''))), '[^[:alnum:]ء-ي]+') as token
+    from regexp_split_to_table(lower(trim(coalesce(search_query, ''))), '[^[:alnum:]ء-ي]+') as token_rows(token)
     where length(token) >= 2
   ),
   passages as (
