@@ -108,7 +108,7 @@ jobs:
           version = os.environ["RELEASE_VERSION"]
           major, minor, patch = (int(x) for x in version.split("."))
           version_code = major * 1000000 + minor * 1000 + patch
-          source, count = re.subn(r'(defaultConfig\\s*\\{)', r'\\1\\n        versionCode ' + str(version_code) + r'\\n        versionName "' + version + r'"', source, count=1)
+          source, count = re.subn(r'(defaultConfig\s*\{)', r'\1\n        versionCode ' + str(version_code) + r'\n        versionName "' + version + r'"', source, count=1)
           if count != 1:
               raise SystemExit("Could not locate Android defaultConfig block")
           signing = '''
@@ -121,19 +121,19 @@ jobs:
                   }
               }
           '''
-          source, count = re.subn(r'(android\\s*\\{)', lambda m: m.group(1) + signing, source, count=1)
+          source, count = re.subn(r'(android\s*\{)', lambda m: m.group(1) + signing, source, count=1)
           if count != 1:
               raise SystemExit("Could not locate Android configuration block")
-          build_types = re.search(r'buildTypes\\s*\\{', source)
+          build_types = re.search(r'buildTypes\s*\{', source)
           if not build_types:
               raise SystemExit("Could not locate Android buildTypes block")
-          release = re.search(r'release\\s*\\{', source[build_types.end():])
+          release = re.search(r'release\s*\{', source[build_types.end():])
           if not release:
               raise SystemExit("Could not locate Android release build type")
           start = build_types.end() + release.end()
           tail = source[start:]
-          tail = re.sub(r'\\s*signingConfig\\s+signingConfigs\\.[A-Za-z0-9_]+', '', tail, count=1)
-          source = source[:start] + '\\n            signingConfig signingConfigs.release' + tail
+          tail = re.sub(r'\s*signingConfig\s+signingConfigs\.[A-Za-z0-9_]+', '', tail, count=1)
+          source = source[:start] + '\n            signingConfig signingConfigs.release' + tail
           path.write_text(source)
           PY
 
@@ -196,7 +196,7 @@ jobs:
             "apkUrl": f"https://github.com/youssefali-sudo/EMP-AI/releases/download/v{version}/EMP-AI-v{version}.apk",
             "updatedAt": __import__("datetime").date.today().isoformat()
           }
-          Path("public/app-version.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+          Path("public/app-version.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
