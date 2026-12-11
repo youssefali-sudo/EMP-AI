@@ -7,7 +7,7 @@ type ChatMessage = { role: "user" | "assistant"; content: string };
 type LibraryItem = { id: string; name: string; path: string; mime_type: string; size: number; created_at: string };
 type ProjectItem = { id: string; name: string; description: string; created_at: string };
 type PendingAttachment = { name: string; images: string[]; fileText: string };
-type AgentId = "general" | "developer" | "researcher" | "tutor" | "writer" | "analyst";
+type AgentId = "general" | "developer" | "researcher" | "tutor" | "writer" | "analyst" | "reasoner" | "educator";
 type ChatSession = { id: string; title: string; messages: ChatMessage[]; updatedAt: number; agent?: AgentId };
 const agents: { id: AgentId; icon: string; en: string; ar: string; desc: string }[] = [
   { id: "general", icon: "✳", en: "General assistant", ar: "المساعد العام", desc: "Everyday questions and ideas" },
@@ -15,7 +15,9 @@ const agents: { id: AgentId; icon: string; en: string; ar: string; desc: string 
   { id: "researcher", icon: "⌕", en: "Researcher", ar: "باحث", desc: "Analyze and compare information" },
   { id: "tutor", icon: "▤", en: "Study tutor", ar: "مدرس ومساعد دراسي", desc: "Learn step by step" },
   { id: "writer", icon: "✎", en: "Writer", ar: "كاتب ومحرر", desc: "Write and improve content" },
-  { id: "analyst", icon: "◫", en: "Analyst", ar: "محلل", desc: "Reasoning and data analysis" }
+  { id: "analyst", icon: "◫", en: "Analyst", ar: "محلل", desc: "Reasoning and data analysis" },
+  { id: "reasoner", icon: "✧", en: "Deep Reasoning Agent", ar: "وكيل التفكير العميق", desc: "Plan, solve, verify, and refine" },
+  { id: "educator", icon: "🎓", en: "Knowledge Tutor", ar: "المعلم المعرفي", desc: "Teach from a searchable learning library" }
 ];
 import { ArrowUp, Sparkles, Paperclip, Image as ImageIcon, Mic, Plus, Menu, MessageSquare, Compass, Code2, FileText, ChevronDown, Globe2, Zap, ShieldCheck, Layers3, X, User, Bot, LogOut, LockKeyhole, Search, Copy, Download, RotateCcw, FolderPlus, FileVideo, Music, ExternalLink, Trash2 } from "lucide-react";
 
@@ -397,12 +399,22 @@ export default function Home() {
     setStarted(true);
     setBusy(true);
     try {
+      let knowledge = "";
+      if (selectedAgent === "educator" && supabase) {
+        const lookup = await supabase.rpc("search_emp_knowledge", { search_query: text || "شرح المرفق", limit_count: 5 });
+        if (!lookup.error && Array.isArray(lookup.data)) {
+          knowledge = lookup.data.map((item: { subject?: string; title?: string; content?: string; source?: string }) =>
+            "[" + (item.subject || "عام") + "] " + (item.title || "") + "\n" + (item.content || "") + (item.source ? "\nالمصدر: " + item.source : "")
+          ).join("\n\n").slice(0, 14000);
+        }
+      }
       const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
         message: text || "حلّل المرفق المرسل.",
         messages: nextMessages,
         agent: selectedAgent,
         images: attachment?.images || [],
-        fileText: attachment?.fileText || ""
+        fileText: attachment?.fileText || "",
+        knowledge
       })});
       const data=await res.json();
       if(!res.ok) throw new Error(data.error||"Something went wrong");
