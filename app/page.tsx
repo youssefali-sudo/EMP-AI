@@ -82,6 +82,8 @@ export default function Home() {
         const [installedInfo, release] = await Promise.all([App.getInfo(), response.json()]);
         const installed = String(installedInfo.version || "0.0.0");
         const latest = String(release.version || installed);
+        const installedBuild = Number.parseInt(String(installedInfo.build || "0"), 10) || 0;
+        const latestBuild = Number.parseInt(String(release.buildNumber || "0"), 10) || 0;
         const compareVersions = (left: string, right: string) => {
           const a = left.split(".").map((part) => Number.parseInt(part, 10) || 0);
           const b = right.split(".").map((part) => Number.parseInt(part, 10) || 0);
@@ -92,7 +94,7 @@ export default function Home() {
           return 0;
         };
         const correctApp = !release.appId || release.appId === "com.empai.app";
-        const isNewer = compareVersions(latest, installed) > 0;
+        const isNewer = latestBuild > 0 && installedBuild > 0 ? latestBuild > installedBuild : compareVersions(latest, installed) > 0;
         if (active && correctApp && isNewer && /^https:\/\//.test(String(release.apkUrl || ""))) {
           setAppUpdate({ version: latest, notes: String(release.releaseNotes || "تحسينات وإصلاحات جديدة."), url: String(release.apkUrl) });
         } else if (active) {
