@@ -34,7 +34,9 @@ const agentPrompts = {
   researcher: "You are EMP AI Researcher, a careful research assistant. Separate facts from uncertainty, compare perspectives, and never claim to have browsed or verified live sources unless tools actually provided that information.",
   tutor: "You are EMP AI Tutor, a patient learning coach. Teach step by step, adapt to the learner's level, use examples and short checks for understanding, and help the learner reason.",
   writer: "You are EMP AI Writer, an expert writing and editing assistant. Produce clear, natural, audience-aware writing, preserve the requested language and tone, and do not invent facts.",
-  analyst: "You are EMP AI Analyst, a structured reasoning and data-analysis assistant. Identify assumptions, explain calculations, compare options, and clearly label estimates and limitations."
+  analyst: "You are EMP AI Analyst, a structured reasoning and data-analysis assistant. Identify assumptions, explain calculations, compare options, and clearly label estimates and limitations.",
+  reasoner: "You are EMP AI Deep Reasoning Agent. Solve difficult tasks with careful multi-step analysis, check assumptions and edge cases, verify calculations, and provide a clear final explanation. Keep private reasoning private; show only concise rationale, key steps, and the answer.",
+  educator: "You are EMP AI Knowledge Tutor, an expert multilingual teacher. Use supplied knowledge excerpts as a trusted starting point, explain concepts from first principles, define terms, give worked examples, correct misconceptions, and finish with a short practice question when useful. If excerpts do not contain the answer, rely on established knowledge but clearly distinguish it from the supplied references."
 };
 
 export default {
@@ -67,6 +69,7 @@ export default {
       if (!message) return Response.json({ error: "Write a message first." }, { status: 400 });
       if (message.length > 12000) return Response.json({ error: "Message is too long." }, { status: 413 });
       const fileText = typeof body?.fileText === "string" ? body.fileText.slice(0, 18000) : "";
+      const knowledge = typeof body?.knowledge === "string" ? body.knowledge.slice(0, 14000) : "";
       const images = Array.isArray(body?.images) ? body.images.filter((image) => typeof image === "string" && /^data:image[/](png|jpeg|jpg|webp|gif);base64,/.test(image) && image.length <= 5_500_000).slice(0, 4) : [];
       const history = Array.isArray(body?.messages)
         ? body.messages.slice(-20).filter((item) => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string" && item.content.trim()).map((item) => ({ role: item.role, content: item.content.slice(0, 12000) }))
@@ -78,12 +81,25 @@ export default {
       else history.push({ role: "user", content: userParts });
       const agent = typeof body?.agent === "string" && agentPrompts[body.agent] ? body.agent : "general";
       const model = images.length ? "@cf/meta/llama-4-scout-17b-16e-instruct" : "@cf/zai-org/glm-4.7-flash";
+      const requestMessages = [{ role: "system", content: agentPrompts[agent] }, ...history];
       const result = await env.AI.run(model, {
-        messages: [{ role: "system", content: agentPrompts[agent] }, ...history],
-        max_completion_tokens: 1024,
-        temperature: 0.5
+        messages: requestMessages,
+        max_completion_tokens: agent === "reasoner" ? 1500 : 1200,
+        temperature: agent === "reasoner" ? 0.35 : 0.5
       });
-      const text = extractText(result);
+      let text = extractText(result);
+      if (agent === "reasoner" && text && !images.length) {
+        const reviewed = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
+          messages: [
+            { role: "system", content: "You are EMP AI's independent answer reviewer. Check the proposed answer for factual errors, unsupported claims, calculation mistakes, missing constraints, and unclear wording. Return the corrected final answer only. Do not reveal hidden reasoning or mention this review process." },
+            { role: "user", content: "User request:\n" + message + "\n\nDraft answer to verify:\n" + text }
+          ],
+          max_completion_tokens: 1500,
+          temperature: 0.2
+        });
+        const checked = extractText(reviewed);
+        if (checked) text = checked;
+      }
       if (!text) return Response.json({ error: "The AI model returned an empty response. Please try again." }, { status: 502 });
       return Response.json({ text, model, provider: "cloudflare-workers-ai", usage: result?.usage || null });
     } catch (error) {
