@@ -43,7 +43,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") {
-      return Response.json({ ok: true, provider: "cloudflare-workers-ai", textModel: "@cf/zai-org/glm-4.7-flash", visionModel: "@cf/meta/llama-4-scout-17b-16e-instruct", transcriptionModel: "@cf/openai/whisper-large-v3-turbo", capabilities: ["chat", "image-analysis", "video-frame-analysis", "audio-transcription", "text-files"] });
+      return Response.json({ ok: true, provider: "cloudflare-workers-ai", textModel: "@cf/zai-org/glm-4.7-flash", visionModel: "@cf/meta/llama-4-scout-17b-16e-instruct", transcriptionModel: "@cf/openai/whisper-large-v3-turbo", capabilities: ["chat", "image-analysis", "video-frame-analysis", "audio-transcription", "text-files", "deep-reasoning-review", "educational-knowledge-context"] });
     }
     if (url.pathname !== "/api/chat" && url.pathname !== "/api/transcribe") return Response.json({ error: "Not found" }, { status: 404 });
     if (request.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
