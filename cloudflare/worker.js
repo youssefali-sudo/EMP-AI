@@ -52,7 +52,7 @@ export default {
       const body = await request.json();
       if (url.pathname === "/api/transcribe") {
         const audio = typeof body?.audio === "string" ? body.audio : "";
-        const match = audio.match(/^data:audio\\/[^;]+;base64,([A-Za-z0-9+/=]+)$/);
+        const match = audio.match(/^data:audio[/][^;]+;base64,([A-Za-z0-9+/=]+)$/);
         const base64 = match ? match[1] : audio;
         if (!base64 || base64.length > 4_500_000 || !/^[A-Za-z0-9+/=]+$/.test(base64)) {
           return Response.json({ error: "التسجيل غير صالح أو أكبر من الحد المسموح (3 MB)." }, { status: 413 });
@@ -67,7 +67,7 @@ export default {
       if (!message) return Response.json({ error: "Write a message first." }, { status: 400 });
       if (message.length > 12000) return Response.json({ error: "Message is too long." }, { status: 413 });
       const fileText = typeof body?.fileText === "string" ? body.fileText.slice(0, 18000) : "";
-      const images = Array.isArray(body?.images) ? body.images.filter((image) => typeof image === "string" && /^data:image\\/(png|jpeg|jpg|webp|gif);base64,/.test(image) && image.length <= 5_500_000).slice(0, 4) : [];
+      const images = Array.isArray(body?.images) ? body.images.filter((image) => typeof image === "string" && /^data:image[/](png|jpeg|jpg|webp|gif);base64,/.test(image) && image.length <= 5_500_000).slice(0, 4) : [];
       const history = Array.isArray(body?.messages)
         ? body.messages.slice(-20).filter((item) => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string" && item.content.trim()).map((item) => ({ role: item.role, content: item.content.slice(0, 12000) }))
         : [];
