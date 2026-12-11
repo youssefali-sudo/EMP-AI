@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "../lib/supabase";
+import { Capacitor } from "@capacitor/core";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type LibraryItem = { id: string; name: string; path: string; mime_type: string; size: number; created_at: string };
@@ -68,22 +69,38 @@ export default function Home() {
   const [updateChecking, setUpdateChecking] = useState(false);
 
   useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
     let active = true;
     async function checkForAppUpdate() {
       setUpdateChecking(true);
       try {
-        const response = await fetch("/app-version.json", { cache: "no-store" });
+        const [{ App }, response] = await Promise.all([
+          import("@capacitor/app"),
+          fetch("/app-version.json", { cache: "no-store" })
+        ]);
         if (!response.ok) return;
-        const release = await response.json();
-        const installed = "0.1.0";
+        const [installedInfo, release] = await Promise.all([App.getInfo(), response.json()]);
+        const installed = String(installedInfo.version || "0.0.0");
         const latest = String(release.version || installed);
-        const newer = latest.split(".").map(Number);
-        const current = installed.split(".").map(Number);
-        const isNewer = newer.some((part: number, index: number) =>
-          part > (current[index] || 0) && newer.slice(0, index).every((value: number, i: number) => value === (current[i] || 0))
-        );
+        const parseVersion = (value: string) => value.split(".").map((part) => Number.parseInt(part, 10) || 0);
+        const currentParts = parseVersion(installed);
+        const latestParts = parseVersion(latest);
+        const isNewer = latestParts.some((part, index) => {
+          const currentPart = currentParts[index] || 0;
+          if (part !== currentPart) return part > currentPart;
+          return false;
+        }) && (() => {
+          for (let index = 0; index < Math.max(latestParts.length, currentParts.length); index++) {
+            const latestPart = latestParts[index] || 0;
+            const currentPart = currentParts[index] || 0;
+            if (latestPart !== currentPart) return latestPart > currentPart;
+          }
+          return false;
+        })();
         if (active && isNewer && release.apkUrl) {
           setAppUpdate({ version: latest, notes: String(release.releaseNotes || "تحسينات وإصلاحات جديدة."), url: String(release.apkUrl) });
+        } else if (active) {
+          setAppUpdate(null);
         }
       } catch {
         // Update checks are best-effort and must never interrupt chat.
