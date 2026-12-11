@@ -323,13 +323,38 @@ export default function Home() {
     } finally { URL.revokeObjectURL(objectUrl); }
   }
 
+  async function prepareImageForAI(file: File) {
+    const original = await readFileData(file);
+    // Keep the complete JSON request below Vercel's serverless request-body ceiling.
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/.test(original) && original.length <= 3_200_000) return original;
+    if (typeof createImageBitmap !== "function") throw new Error("الصورة كبيرة أو بصيغة غير مدعومة. جرّب JPG أو PNG أصغر.");
+    const bitmap = await createImageBitmap(file);
+    try {
+      const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("تعذر تجهيز الصورة للتحليل.");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      let quality = 0.82;
+      let blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("تعذر ضغط الصورة.")), "image/jpeg", quality));
+      while (blob.size > 2_300_000 && quality > 0.48) {
+        quality -= 0.12;
+        blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("تعذر ضغط الصورة.")), "image/jpeg", quality));
+      }
+      if (blob.size > 2_300_000) throw new Error("الصورة ما زالت كبيرة بعد الضغط. اختر صورة أصغر.");
+      return await readFileData(new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }));
+    } finally { bitmap.close(); }
+  }
+
   async function handleChatFile(file?: File) {
     if (!file) return;
     setMediaBusy(true); setError("");
     try {
       if (file.size > 8 * 1024 * 1024) throw new Error("الحد الأقصى للمرفق في المحادثة 8 MB حاليًا.");
       if (file.type.startsWith("image/")) {
-        const data = await readFileData(file);
+        const data = await prepareImageForAI(file);
         setPendingAttachment({ name: file.name, images: [data], fileText: "" });
       } else if (file.type.startsWith("video/")) {
         const frames = await extractVideoFrames(file);
