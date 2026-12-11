@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "app/icon.svg"
       - "mobile-shell/**"
       - "capacitor.config.ts"
       - "package.json"
@@ -40,11 +41,22 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Prepare EMP AI launcher icon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          mkdir -p resources
+          rsvg-convert -w 1024 -h 1024 app/icon.svg > resources/icon.png
+          npm install --no-save @capacitor/assets
+
       - name: Generate Android project
         run: npx cap add android
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Generate native Android launcher icons
+        run: npx capacitor-assets generate --android
 
       - name: Build debug APK
         run: |
