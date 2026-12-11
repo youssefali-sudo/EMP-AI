@@ -82,22 +82,18 @@ export default function Home() {
         const [installedInfo, release] = await Promise.all([App.getInfo(), response.json()]);
         const installed = String(installedInfo.version || "0.0.0");
         const latest = String(release.version || installed);
-        const parseVersion = (value: string) => value.split(".").map((part) => Number.parseInt(part, 10) || 0);
-        const currentParts = parseVersion(installed);
-        const latestParts = parseVersion(latest);
-        const isNewer = latestParts.some((part, index) => {
-          const currentPart = currentParts[index] || 0;
-          if (part !== currentPart) return part > currentPart;
-          return false;
-        }) && (() => {
-          for (let index = 0; index < Math.max(latestParts.length, currentParts.length); index++) {
-            const latestPart = latestParts[index] || 0;
-            const currentPart = currentParts[index] || 0;
-            if (latestPart !== currentPart) return latestPart > currentPart;
+        const compareVersions = (left: string, right: string) => {
+          const a = left.split(".").map((part) => Number.parseInt(part, 10) || 0);
+          const b = right.split(".").map((part) => Number.parseInt(part, 10) || 0);
+          for (let index = 0; index < Math.max(a.length, b.length); index++) {
+            const difference = (a[index] || 0) - (b[index] || 0);
+            if (difference !== 0) return difference > 0 ? 1 : -1;
           }
-          return false;
-        })();
-        if (active && isNewer && release.apkUrl) {
+          return 0;
+        };
+        const correctApp = !release.appId || release.appId === "com.empai.app";
+        const isNewer = compareVersions(latest, installed) > 0;
+        if (active && correctApp && isNewer && /^https:\/\//.test(String(release.apkUrl || ""))) {
           setAppUpdate({ version: latest, notes: String(release.releaseNotes || "تحسينات وإصلاحات جديدة."), url: String(release.apkUrl) });
         } else if (active) {
           setAppUpdate(null);
@@ -110,7 +106,12 @@ export default function Home() {
     }
     checkForAppUpdate();
     const interval = window.setInterval(checkForAppUpdate, 6 * 60 * 60 * 1000);
-    return () => { active = false; window.clearInterval(interval); };
+    window.addEventListener("focus", checkForAppUpdate);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", checkForAppUpdate);
+    };
   }, []);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -359,6 +360,16 @@ export default function Home() {
     setAuthUser(null); setCloudReady(false); setAuthOpen(false);
   }
 
+  async function openAppUpdate() {
+    if (!appUpdate) return;
+    try {
+      const { Browser } = await import("@capacitor/browser");
+      await Browser.open({ url: appUpdate.url });
+    } catch {
+      window.open(appUpdate.url, "_blank", "noopener,noreferrer");
+    }
+  }
+
   function changeLanguage(value: string) { setLanguage(value); localStorage.setItem("emp-ai-language", value); }
 
   function readFileData(file: File) {
@@ -546,7 +557,7 @@ export default function Home() {
   return <main className="shell" lang={activeLanguage} dir={rtl ? "rtl" : "ltr"}>
     {appUpdate && <div style={{position:"fixed",zIndex:1000,top:12,left:"50%",transform:"translateX(-50%)",width:"min(92vw,620px)",background:"#071b49",color:"#fff",border:"1px solid #4d75c8",borderRadius:16,padding:"14px 16px",boxShadow:"0 12px 40px #071b4960",display:"flex",gap:12,alignItems:"center",justifyContent:"space-between"}}>
       <div style={{minWidth:0}}><b>تحديث جديد من EMP AI · v{appUpdate.version}</b><div style={{fontSize:13,opacity:.85,marginTop:4}}>{appUpdate.notes}</div></div>
-      <a href={appUpdate.url} target="_blank" rel="noreferrer" style={{background:"#fff",color:"#071b49",fontWeight:700,textDecoration:"none",padding:"9px 13px",borderRadius:10,whiteSpace:"nowrap"}}>عرض التحديث</a>
+      <button onClick={openAppUpdate} style={{background:"#fff",color:"#071b49",fontWeight:700,border:0,padding:"9px 13px",borderRadius:10,whiteSpace:"nowrap",cursor:"pointer"}}>تحميل التحديث</button>
       <button onClick={()=>setAppUpdate(null)} aria-label="إغلاق إشعار التحديث" style={{background:"transparent",border:0,color:"#fff",fontSize:20,cursor:"pointer"}}>×</button>
     </div>}
 
