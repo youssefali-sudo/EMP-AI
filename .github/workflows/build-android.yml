@@ -99,7 +99,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/emp-ai-release.jks"
-          export ANDROID_KEYSTORE_PATH="$GITHUB_WORKSPACE/emp-ai-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/emp-ai-release.jks" >> "$GITHUB_ENV"
           python3 - <<'PY'
           import os, re
           from pathlib import Path
