@@ -60,6 +60,9 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Bundle native update notifications
+        run: npx esbuild mobile-shell/native-bridge.js --bundle --platform=browser --format=iife --outfile=mobile-shell/native-bridge.bundle.js
+
       - name: Prepare EMP AI launcher icon
         run: |
           sudo apt-get update
