@@ -98,3 +98,20 @@
 @media(max-width:650px){.workspace-panel{width:calc(100% - 30px);margin:35px auto}.workspace-heading{align-items:flex-start;flex-direction:column}.workspace-heading h1{font-size:40px}.workspace-primary{align-self:stretch;justify-content:center}.workspace-grid{grid-template-columns:1fr 1fr;gap:9px}.workspace-card{padding:12px}.workspace-card>b{font-size:11px}.workspace-empty{grid-column:1/-1}}
 
 .pending-attachment{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 14px 8px;padding:7px 10px;border-radius:9px;background:#eef5ff;color:#315b9b;font-size:11px}.pending-attachment button{border:0;background:transparent;color:inherit;display:grid;place-items:center;padding:3px}
+
+
+/* Conversation management controls */
+.history-tools{display:flex;align-items:center;gap:2px;opacity:0;transition:opacity .15s}
+.history-item:hover .history-tools,.history-item.selected .history-tools{opacity:1}
+.history-tools button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:#94a3b8;cursor:pointer}
+.history-tools button:hover{background:#e7efff;color:#2563eb}
+.history-tools .history-delete{opacity:1}
+.toolbar-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.conversation-toolbar .import-backup{display:inline-flex;align-items:center;gap:6px;border:1px solid #e8edf5;border-radius:7px;padding:6px 9px;background:#fff;color:#64748b;font-size:10px;cursor:pointer}
+.conversation-toolbar .import-backup:hover{border-color:#bfdbfe;color:#2563eb}
+.message-actions button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:650px){.history-tools{opacity:1}.toolbar-actions{gap:5px}.conversation-toolbar button,.conversation-toolbar .import-backup{padding:6px 7px;font-size:9px}}
+
+.provider-label{font-size:9px;font-weight:800;letter-spacing:.8px;color:#94a3b8}
+.agent-bar select[aria-label="AI model provider"]{max-width:150px}
+@media(max-width:650px){.agent-bar{gap:6px;flex-wrap:wrap}.agent-bar select{max-width:45%;padding:6px 7px;font-size:10px}.provider-label{font-size:8px}}

@@ -14,7 +14,7 @@ on:
         default: false
         type: boolean
   push:
-    branches: [main]
+    branches: [main, feat/emp-ai-standalone-android]
     paths:
       - "app/icon.svg"
       - "mobile-shell/**"
@@ -60,6 +60,14 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Validate mobile JavaScript syntax
+        run: |
+          node --check mobile-shell/app.js
+          node --check mobile-shell/native-bridge.js
+
+      - name: Bundle native update notifications
+        run: npx esbuild mobile-shell/native-bridge.js --bundle --platform=browser --format=iife --outfile=mobile-shell/native-bridge.bundle.js
+
       - name: Prepare EMP AI launcher icon
         run: |
           sudo apt-get update
@@ -68,11 +76,32 @@ jobs:
           rsvg-convert -w 1024 -h 1024 app/icon.svg > resources/icon.png
           npm install --no-save @capacitor/assets
 
+      - name: Copy official EMP AI brand mark into app shell
+        run: cp app/icon.svg mobile-shell/emp-ai-logo.svg
+
       - name: Generate Android project
         run: npx cap add android
 
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Set baseline Android app version
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          match = re.search(r'defaultConfig\s*\{', source)
+          if not match:
+              raise SystemExit("Could not locate Android defaultConfig block")
+          tail = source[match.end():]
+          if re.search(r'versionName\s+"[^"]+"', tail):
+              tail = re.sub(r'versionName\s+"[^"]+"', 'versionName "0.1.0"', tail, count=1)
+              source = source[:match.end()] + tail
+          else:
+              source = source[:match.end()] + '\n        versionName "0.1.0"' + source[match.end():]
+          path.write_text(source)
+          PY
 
       - name: Generate native Android launcher icons
         run: npx capacitor-assets generate --android
@@ -108,9 +137,12 @@ jobs:
           version = os.environ["RELEASE_VERSION"]
           major, minor, patch = (int(x) for x in version.split("."))
           version_code = major * 1000000 + minor * 1000 + patch
-          source, count = re.subn(r'(defaultConfig\s*\{)', r'\1\n        versionCode ' + str(version_code) + r'\n        versionName "' + version + r'"', source, count=1)
+          source, count = re.subn(r'(defaultConfig\s*\{)', r'\1\n        versionCode ' + str(version_code), source, count=1)
           if count != 1:
               raise SystemExit("Could not locate Android defaultConfig block")
+          source, count = re.subn(r'versionName\s+"[^"]+"', 'versionName "' + version + '"', source, count=1)
+          if count != 1:
+              raise SystemExit("Could not update Android versionName")
           signing = '''
               signingConfigs {
                   release {

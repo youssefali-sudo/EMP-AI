@@ -1,0 +1,1 @@
+window.EMP_CONFIG={supabaseUrl:"https://zdwotxjiekolsnjochli.supabase.co",supabaseKey:"sb_publishable_XoJ8A8r_oADN1WTa6t7WZA_qCI03g94",engineUrl:"https://emp-ai-engine.youssefali2010.workers.dev"};
