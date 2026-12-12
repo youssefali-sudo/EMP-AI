@@ -95,7 +95,7 @@ async function send(){
  if(!state.session){show("auth");return}if(!active())newChat();
  const c=active(),images=state.images.slice(),fileText=state.fileText;
  const visibleText=text||"راجع المرفقات المرسلة.";
- $("prompt").value="";state.busy=true;c.agent=$("agent").value;c.provider=$("provider").value;
+ $("prompt").value="";localStorage.removeItem("emp-native-draft");state.busy=true;c.agent=$("agent").value;c.provider=$("provider").value;
  storeMessage("user",visibleText+(state.fileNames.length?"\n[مرفقات: "+state.fileNames.join("، ")+"]":""));
  clearAttachments();setStatus("EMP AI يحلل طلبك...");$("send").disabled=true;$("stop").classList.remove("hide");state.controller=new AbortController();
  try{
@@ -111,7 +111,10 @@ document.documentElement.dataset.theme=localStorage.getItem("emp-native-theme")|
 $("account").onclick=async()=>{if(state.session){try{await fetch(C.supabaseUrl+"/auth/v1/logout",{method:"POST",headers:headers()})}catch{}state.session=null;state.user=null;localStorage.removeItem("emp-native-session");$("account").textContent="دخول";show("welcome")}else{state.mode="signin";$("authTitle").textContent="تسجيل الدخول";$("authSubmit").textContent="تسجيل الدخول";show("auth")}};
 $("authSubmit").onclick=auth;
 $("authSwitch").onclick=()=>{state.mode=state.mode==="signin"?"signup":"signin";$("authTitle").textContent=state.mode==="signup"?"إنشاء حساب":"تسجيل الدخول";$("authSubmit").textContent=state.mode==="signup"?"إنشاء الحساب":"تسجيل الدخول";$("authSwitch").textContent=state.mode==="signup"?"لديك حساب؟ تسجيل الدخول":"إنشاء حساب جديد"};
-$("send").onclick=send;$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+$("send").onclick=send;
+$("prompt").value=localStorage.getItem("emp-native-draft")||"";
+$("prompt").addEventListener("input",()=>localStorage.setItem("emp-native-draft",$("prompt").value));
+$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 $("stop").onclick=()=>state.controller?.abort();$("newChat").onclick=newChat;
 $("pinChat").onclick=()=>{const c=active();if(c){c.pinned=!c.pinned;save();render();setStatus(c.pinned?"تم تثبيت المحادثة أعلى القائمة.":"تم إلغاء تثبيت المحادثة.")}};
 $("historySearch").addEventListener("input",render);
