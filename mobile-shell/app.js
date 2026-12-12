@@ -40,7 +40,7 @@ function markdown(src){
 }
 function render(){
  const c=active();
- $("messages").innerHTML=(c?.messages||[]).map((m,i)=>'<article class="msg '+(m.role==="user"?"user":"assistant")+'">'+(m.role==="assistant"?markdown(m.content):esc(m.content).replace(/\n/g,"<br>"))+(m.role==="assistant"?'<div class="msg-actions"><button data-copy="'+i+'">نسخ الإجابة</button>'+(i===(c.messages.length-1)?'<button data-regenerate>إعادة المحاولة</button>':"")+'</div>':"")+'</article>').join("");
+ $("messages").innerHTML=(c?.messages||[]).map((m,i)=>'<article class="msg '+(m.role==="user"?"user":"assistant")+'">'+(m.role==="assistant"?markdown(m.content):esc(m.content).replace(/\n/g,"<br>"))+(m.role==="assistant"?'<div class="msg-actions"><button data-copy="'+i+'">نسخ الإجابة</button>'+(i===(c.messages.length-1)?'<button data-regenerate>إعادة المحاولة</button>':"")+'<button data-speak="'+i+'">استمع</button>'+'</div>':"")+'</article>').join("");
  $("messages").scrollTop=$("messages").scrollHeight;
  const q=($("historySearch")?.value||"").trim().toLowerCase();
  const sorted=state.chats.slice().sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||b.updatedAt-a.updatedAt);
@@ -49,8 +49,24 @@ function render(){
  $("history").querySelectorAll("[data-pin-chat]").forEach(b=>b.onclick=()=>{const target=state.chats.find(x=>x.id===b.dataset.pinChat);if(target){target.pinned=!target.pinned;save();render()}});
  $("messages").querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{const m=active()?.messages[Number(b.dataset.copy)];if(m)navigator.clipboard?.writeText(m.content).then(()=>setStatus("تم نسخ الإجابة")).catch(()=>setStatus("تعذر النسخ",true))});
  $("messages").querySelectorAll("[data-regenerate]").forEach(b=>b.onclick=regenerateLastAnswer);
+ $("messages").querySelectorAll("[data-speak]").forEach(b=>b.onclick=()=>speakMessage(Number(b.dataset.speak)));
  $("pinChat").textContent=c?.pinned?"★ مثبتة":"☆ تثبيت";
  $("pinChat").disabled=!c;
+}
+function speakMessage(index){
+ const message=active()?.messages[index];if(!message||message.role!=="assistant")return;
+ if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return setStatus("ميزة القراءة الصوتية غير مدعومة على هذا الجهاز.",true);
+ if(window.speechSynthesis.speaking){window.speechSynthesis.cancel();setStatus("تم إيقاف القراءة.");return}
+ const utterance=new SpeechSynthesisUtterance(message.content);
+ utterance.lang=/[\u0600-\u06FF]/.test(message.content)?"ar":"en";
+ utterance.rate=1;utterance.pitch=1;
+ const voices=window.speechSynthesis.getVoices();
+ const voice=voices.find(v=>v.lang.toLowerCase().startsWith(utterance.lang));
+ if(voice)utterance.voice=voice;
+ utterance.onstart=()=>setStatus("EMP AI يقرأ الإجابة صوتيًا...");
+ utterance.onend=()=>setStatus("انتهت القراءة الصوتية.");
+ utterance.onerror=()=>setStatus("تعذرت القراءة الصوتية.",true);
+ window.speechSynthesis.speak(utterance);
 }
 function clearAttachments(){state.images=[];state.fileText="";state.fileNames=[];$("fileInput").value="";$("attachmentPreview").textContent=""}
 function updateAttachmentPreview(){$("attachmentPreview").textContent=state.fileNames.length?"المرفقات: "+state.fileNames.join("، "):""}
