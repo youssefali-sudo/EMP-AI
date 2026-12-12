@@ -14,7 +14,7 @@ const agents = {
 type AgentId = keyof typeof agents;
 
 export async function POST(request: Request) {
-  let body: { message?: unknown; messages?: unknown; agent?: unknown; images?: unknown; fileText?: unknown; knowledge?: unknown };
+  let body: { message?: unknown; messages?: unknown; agent?: unknown; images?: unknown; fileText?: unknown; knowledge?: unknown; provider?: unknown };
   try { body = await request.json() as typeof body; }
   catch { return Response.json({ error: "Invalid request body." }, { status: 400 }); }
 
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     const upstream = await fetch(chatUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Origin": "https://emp-ai-eight.vercel.app" },
-      body: JSON.stringify({ message, messages: history, agent, images, fileText, knowledge: typeof body.knowledge === "string" ? body.knowledge.slice(0, 14000) : "" }),
+      body: JSON.stringify({ message, messages: history, agent, provider: ["cloudflare", "mistral", "ollama"].includes(String(body.provider)) ? body.provider : "cloudflare", images, fileText, knowledge: typeof body.knowledge === "string" ? body.knowledge.slice(0, 14000) : "" }),
       cache: "no-store",
       signal: AbortSignal.timeout(55000)
     });
