@@ -40,18 +40,40 @@ function markdown(src){
 }
 function render(){
  const c=active();
- $("messages").innerHTML=(c?.messages||[]).map((m,i)=>'<article class="msg '+(m.role==="user"?"user":"assistant")+'">'+(m.role==="assistant"?markdown(m.content):esc(m.content).replace(/\n/g,"<br>"))+(m.role==="assistant"?'<div class="msg-actions"><button data-copy="'+i+'">نسخ الإجابة</button></div>':"")+'</article>').join("");
+ $("messages").innerHTML=(c?.messages||[]).map((m,i)=>'<article class="msg '+(m.role==="user"?"user":"assistant")+'">'+(m.role==="assistant"?markdown(m.content):esc(m.content).replace(/\n/g,"<br>"))+(m.role==="assistant"?'<div class="msg-actions"><button data-copy="'+i+'">نسخ الإجابة</button>'+(i===(c.messages.length-1)?'<button data-regenerate>إعادة المحاولة</button>':"")+'</div>':"")+'</article>').join("");
  $("messages").scrollTop=$("messages").scrollHeight;
- $("history").innerHTML=state.chats.slice().sort((a,b)=>b.updatedAt-a.updatedAt).map(c=>'<button class="ghost" data-chat="'+esc(c.id)+'">'+esc(c.title||"محادثة جديدة")+'</button>').join("");
+ const q=($("historySearch")?.value||"").trim().toLowerCase();
+ const sorted=state.chats.slice().sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||b.updatedAt-a.updatedAt);
+ $("history").innerHTML=sorted.filter(x=>!q||(x.title||"").toLowerCase().includes(q)||(x.messages||[]).some(m=>String(m.content||"").toLowerCase().includes(q))).map(x=>'<div class="history-item"><button class="ghost" data-chat="'+esc(x.id)+'">'+(x.pinned?"★ ":"")+esc(x.title||"محادثة جديدة")+'</button><button class="ghost pin-small" data-pin-chat="'+esc(x.id)+'" title="تثبيت أو إلغاء التثبيت">'+(x.pinned?"★":"☆")+'</button></div>').join("");
  $("history").querySelectorAll("[data-chat]").forEach(b=>b.onclick=()=>{state.active=b.dataset.chat;const selected=active();$("agent").value=selected?.agent||"general";$("provider").value=selected?.provider||"cloudflare";render()});
+ $("history").querySelectorAll("[data-pin-chat]").forEach(b=>b.onclick=()=>{const target=state.chats.find(x=>x.id===b.dataset.pinChat);if(target){target.pinned=!target.pinned;save();render()}});
  $("messages").querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{const m=active()?.messages[Number(b.dataset.copy)];if(m)navigator.clipboard?.writeText(m.content).then(()=>setStatus("تم نسخ الإجابة")).catch(()=>setStatus("تعذر النسخ",true))});
+ $("messages").querySelectorAll("[data-regenerate]").forEach(b=>b.onclick=regenerateLastAnswer);
+ $("pinChat").textContent=c?.pinned?"★ مثبتة":"☆ تثبيت";
+ $("pinChat").disabled=!c;
 }
 function clearAttachments(){state.images=[];state.fileText="";state.fileNames=[];$("fileInput").value="";$("attachmentPreview").textContent=""}
 function updateAttachmentPreview(){$("attachmentPreview").textContent=state.fileNames.length?"المرفقات: "+state.fileNames.join("، "):""}
 function newChat(){const c={id:uid(),title:"محادثة جديدة",agent:"general",provider:"cloudflare",messages:[],updatedAt:Date.now()};state.chats.unshift(c);state.active=c.id;save();render();$("agent").value="general";$("provider").value="cloudflare";show("chat")}
 function storeMessage(role,content){const c=active();if(!c)return;c.messages.push({role,content});if(role==="user"&&c.title==="محادثة جديدة")c.title=content.slice(0,34);c.updatedAt=Date.now();save();render()}
-async function syncChats(){if(!state.session)return;try{const rows=await supa("/rest/v1/conversations?select=id,title,agent_id,messages,updated_at&order=updated_at.desc&limit=50");const cloud=rows.map(r=>({id:r.id,title:r.title,agent:r.agent_id||"general",provider:"cloudflare",messages:Array.isArray(r.messages)?r.messages:[],updatedAt:Date.parse(r.updated_at)||Date.now()}));const ids=new Set(cloud.map(c=>c.id));state.chats=[...cloud,...state.chats.filter(c=>!ids.has(c.id))].slice(0,50);save();const payload=state.chats.map(c=>({id:c.id,user_id:state.user.id,title:c.title,agent_id:c.agent,messages:c.messages,updated_at:new Date(c.updatedAt).toISOString()}));if(payload.length)await supa("/rest/v1/conversations?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(payload)});$("sync").textContent="متزامن ☁";render()}catch(e){$("sync").textContent="محلي فقط";setStatus("تعذر مزامنة المحادثات: "+e.message,true)}}
+async function syncChats(){if(!state.session)return;try{const rows=await supa("/rest/v1/conversations?select=id,title,agent_id,messages,updated_at&order=updated_at.desc&limit=50");const localById=new Map(state.chats.map(c=>[c.id,c]));const cloud=rows.map(r=>({id:r.id,title:r.title,agent:r.agent_id||"general",provider:localById.get(r.id)?.provider||"cloudflare",pinned:!!localById.get(r.id)?.pinned,messages:Array.isArray(r.messages)?r.messages:[],updatedAt:Date.parse(r.updated_at)||Date.now()}));const ids=new Set(cloud.map(c=>c.id));state.chats=[...cloud,...state.chats.filter(c=>!ids.has(c.id))].slice(0,50);save();const payload=state.chats.map(c=>({id:c.id,user_id:state.user.id,title:c.title,agent_id:c.agent,messages:c.messages,updated_at:new Date(c.updatedAt).toISOString()}));if(payload.length)await supa("/rest/v1/conversations?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(payload)});$("sync").textContent="متزامن ☁";render()}catch(e){$("sync").textContent="محلي فقط";setStatus("تعذر مزامنة المحادثات: "+e.message,true)}}
 async function auth(){const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6)return setAuthStatus("أدخل بريدًا صحيحًا وكلمة مرور من 6 أحرف على الأقل.",true);$("authSubmit").disabled=true;setAuthStatus("جارٍ الاتصال...");try{const path=state.mode==="signup"?"/auth/v1/signup":"/auth/v1/token?grant_type=password";const r=await fetch(C.supabaseUrl+path,{method:"POST",headers:{apikey:C.supabaseKey,"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw Error(d.msg||d.message||d.error_description||"تعذر تسجيل الدخول");if(!d.access_token){setAuthStatus("تم إنشاء الحساب. تحقق من بريدك الإلكتروني ثم سجّل الدخول.");return}state.session=d;state.user=d.user;localStorage.setItem("emp-native-session",JSON.stringify(d));show("chat");$("account").textContent="خروج";await syncChats();if(!state.chats.length)newChat()}catch(e){setAuthStatus(e.message,true)}finally{$("authSubmit").disabled=false}}
+async function regenerateLastAnswer(){
+ const c=active();if(!c||state.busy)return;
+ const lastAssistant=c.messages[c.messages.length-1];
+ if(lastAssistant?.role!=="assistant")return setStatus("لا توجد إجابة أخيرة لإعادة توليدها.",true);
+ c.messages.pop();
+ const lastUser=[...c.messages].reverse().find(m=>m.role==="user");
+ if(!lastUser){c.messages.push(lastAssistant);return}
+ save();render();state.busy=true;state.controller=new AbortController();
+ $("send").disabled=true;$("stop").classList.remove("hide");setStatus("يعيد EMP AI صياغة الإجابة...");
+ try{
+  const r=await fetch(C.engineUrl+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:state.controller.signal,body:JSON.stringify({message:lastUser.content.replace(/\n\[مرفقات:.*\]$/,""),messages:c.messages.slice(-20),agent:c.agent||"general",provider:c.provider||"cloudflare"})});
+  const d=await r.json();if(!r.ok)throw Error(d.error||"تعذرت إعادة المحاولة");
+  storeMessage("assistant",d.text);setStatus("تم إنشاء إجابة بديلة • "+(d.model||"EMP AI"));await syncChats();
+ }catch(e){if(e.name==="AbortError")setStatus("تم إيقاف إعادة المحاولة.");else setStatus(e.message,true)}
+ finally{state.busy=false;state.controller=null;$("send").disabled=false;$("stop").classList.add("hide")}
+}
 async function send(){
  const text=$("prompt").value.trim();if((!text&&!state.images.length&&!state.fileText)||state.busy)return;
  if(!state.session){show("auth");return}if(!active())newChat();
@@ -75,6 +97,8 @@ $("authSubmit").onclick=auth;
 $("authSwitch").onclick=()=>{state.mode=state.mode==="signin"?"signup":"signin";$("authTitle").textContent=state.mode==="signup"?"إنشاء حساب":"تسجيل الدخول";$("authSubmit").textContent=state.mode==="signup"?"إنشاء الحساب":"تسجيل الدخول";$("authSwitch").textContent=state.mode==="signup"?"لديك حساب؟ تسجيل الدخول":"إنشاء حساب جديد"};
 $("send").onclick=send;$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 $("stop").onclick=()=>state.controller?.abort();$("newChat").onclick=newChat;
+$("pinChat").onclick=()=>{const c=active();if(c){c.pinned=!c.pinned;save();render();setStatus(c.pinned?"تم تثبيت المحادثة أعلى القائمة.":"تم إلغاء تثبيت المحادثة.")}};
+$("historySearch").addEventListener("input",render);
 $("renameChat").onclick=()=>{const c=active();if(!c)return;const name=window.prompt("اسم المحادثة الجديد:",c.title||"محادثة جديدة");if(name&&name.trim()){c.title=name.trim().slice(0,80);c.updatedAt=Date.now();save();render();setStatus("تم تحديث اسم المحادثة.")}};
 $("exportChat").onclick=()=>{const c=active();if(!c)return;const content=["# "+(c.title||"محادثة EMP AI"),"",...c.messages.map(m=>(m.role==="user"?"## أنت":"## EMP AI")+"
 
