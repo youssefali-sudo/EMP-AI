@@ -57,8 +57,8 @@ function jsonResponse(data, init = {}, origin = "") {
 async function runExternalChat(provider, messages, env, agent) {
   const config = provider === "mistral"
     ? { key: env.MISTRAL_API_KEY, endpoint: "https://api.mistral.ai/v1/chat/completions", model: "mistral-small-latest" }
-    : { key: env.GROQ_API_KEY, endpoint: "https://api.groq.com/openai/v1/chat/completions", model: "openai/gpt-oss-120b" };
-  if (!config.key) throw new Error(provider === "mistral" ? "MISTRAL_API_KEY_MISSING" : "GROQ_API_KEY_MISSING");
+    : { key: env.OLLAMA_API_KEY, endpoint: "https://ollama.com/v1/chat/completions", model: "gemma4:31b" };
+  if (!config.key) throw new Error(provider === "mistral" ? "MISTRAL_API_KEY_MISSING" : "OLLAMA_API_KEY_MISSING");
   const normalized = messages.map((item) => {
     if (Array.isArray(item.content)) {
       const text = item.content.filter((part) => part?.type === "text").map((part) => part.text || "").join("\n");
@@ -150,7 +150,7 @@ export default {
       const agent = typeof body?.agent === "string" && agentPrompts[body.agent] ? body.agent : "general";
       const openKnowledge = agent === 'educator' && !knowledge ? await fetchOpenKnowledge(message) : '';
       const referenceKnowledge = [knowledge, openKnowledge].filter(Boolean).join('\n\n');
-      const requestedProvider = ["cloudflare", "mistral", "groq"].includes(body?.provider) ? body.provider : "cloudflare";
+      const requestedProvider = ["cloudflare", "mistral", "ollama"].includes(body?.provider) ? body.provider : "cloudflare";
       if (requestedProvider !== "cloudflare" && images.length) {
         return jsonResponse({ error: "تحليل الصور متاح حاليًا عبر محرك Cloudflare. اختر Cloudflare لهذه الرسالة." }, { status: 400 }, origin);
       }
@@ -192,7 +192,7 @@ export default {
       const detail = error instanceof Error ? error.message : String(error);
       console.error("EMP AI inference error", detail);
       if (detail === "MISTRAL_API_KEY_MISSING") return jsonResponse({ error: "مفتاح Mistral غير مضبوط بعد في Cloudflare Secret باسم MISTRAL_API_KEY." }, { status: 503 }, origin);
-      if (detail === "GROQ_API_KEY_MISSING") return jsonResponse({ error: "مفتاح Groq غير مضبوط بعد في Cloudflare Secret باسم GROQ_API_KEY." }, { status: 503 }, origin);
+      if (detail === "OLLAMA_API_KEY_MISSING") return jsonResponse({ error: "مفتاح Ollama غير مضبوط في Cloudflare Secret باسم OLLAMA_API_KEY." }, { status: 503 }, origin);
       if (/daily|neurons|quota|limit/i.test(detail)) return jsonResponse({ error: "وصل EMP AI إلى الحد المجاني اليومي. جرّب مرة أخرى بعد تجديد الحد اليومي." }, { status: 429 }, origin);
       if (/license|accept|agreement/i.test(detail)) return jsonResponse({ error: "نموذج تحليل الصور يحتاج تفعيل الترخيص من لوحة Cloudflare أولًا." }, { status: 403 }, origin);
       return jsonResponse({ error: "تعذر الاتصال بمحرك EMP AI. حاول مرة أخرى بعد قليل." }, { status: 503 }, origin);
