@@ -56,7 +56,7 @@ function jsonResponse(data, init = {}, origin = "") {
 
 async function runExternalChat(provider, messages, env, agent) {
   const config = provider === "grok"
-    ? { key: env.XAI_API_KEY, endpoint: "https://api.x.ai/v1/chat/completions", model: "grok-3-mini" }
+    ? { key: env.XAI_API_KEY, endpoint: "https://api.x.ai/v1/chat/completions", model: "grok-4.7" }
     : { key: env.MISTRAL_API_KEY, endpoint: "https://api.mistral.ai/v1/chat/completions", model: "mistral-small-latest" };
   if (!config.key) throw new Error(provider === "grok" ? "XAI_API_KEY_MISSING" : "MISTRAL_API_KEY_MISSING");
   const normalized = messages.map((item) => {
