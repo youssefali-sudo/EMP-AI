@@ -71,6 +71,9 @@ jobs:
           rsvg-convert -w 1024 -h 1024 app/icon.svg > resources/icon.png
           npm install --no-save @capacitor/assets
 
+      - name: Copy official EMP AI brand mark into app shell
+        run: cp app/icon.svg mobile-shell/emp-ai-logo.svg
+
       - name: Generate Android project
         run: npx cap add android
 
