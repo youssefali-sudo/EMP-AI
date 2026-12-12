@@ -39,8 +39,18 @@ async function fetchOpenKnowledge(query) {
     }).filter(Boolean).join('\n\n');
   } catch { return ''; }
 }
-function isAllowedOrigin(request) {
-  return request.headers.get("Origin") === "https://emp-ai-eight.vercel.app";
+function allowedOrigin(request) {
+  const origin = request.headers.get("Origin") || "";
+  return ["https://emp-ai-eight.vercel.app", "http://localhost", "https://localhost", "capacitor://localhost", "ionic://localhost", "null"].includes(origin) ? origin : "";
+}
+function jsonResponse(data, init = {}, origin = "") {
+  const headers = new Headers(init.headers || {});
+  headers.set("Content-Type", "application/json; charset=utf-8");
+  headers.set("Access-Control-Allow-Origin", origin || "https://emp-ai-eight.vercel.app");
+  headers.set("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
+  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  headers.set("Vary", "Origin");
+  return new Response(JSON.stringify(data), { ...init, headers });
 }
 
 function rateLimit(request) {
@@ -67,14 +77,14 @@ const agentPrompts = {
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
+    const url = new URL(request.url);\n    const origin = allowedOrigin(request);\n    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": origin || "null", "Access-Control-Allow-Methods": "POST, GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Max-Age": "86400", "Vary": "Origin" } });
     if (url.pathname === "/health" && request.method === "GET") {
-      return Response.json({ ok: true, provider: "cloudflare-workers-ai", textModel: "@cf/zai-org/glm-4.7-flash", visionModel: "@cf/meta/llama-4-scout-17b-16e-instruct", transcriptionModel: "@cf/openai/whisper-large-v3-turbo", capabilities: ["chat", "image-analysis", "video-frame-analysis", "audio-transcription", "text-files", "deep-reasoning-review", "educational-knowledge-context"] });
+      return jsonResponse({ ok: true, provider: "cloudflare-workers-ai", textModel: "@cf/zai-org/glm-4.7-flash", visionModel: "@cf/meta/llama-4-scout-17b-16e-instruct", transcriptionModel: "@cf/openai/whisper-large-v3-turbo", capabilities: ["chat", "image-analysis", "video-frame-analysis", "audio-transcription", "text-files", "deep-reasoning-review", "educational-knowledge-context"] }, {}, origin);
     }
-    if (url.pathname !== "/api/chat" && url.pathname !== "/api/transcribe") return Response.json({ error: "Not found" }, { status: 404 });
-    if (request.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
-    if (!isAllowedOrigin(request)) return Response.json({ error: "Forbidden" }, { status: 403 });
-    if (!rateLimit(request)) return Response.json({ error: "طلبات كثيرة خلال دقيقة. انتظر قليلًا ثم حاول مجددًا." }, { status: 429 });
+    if (url.pathname !== "/api/chat" && url.pathname !== "/api/transcribe") return jsonResponse({ error: "Not found" }, { status: 404 }, origin);
+    if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, { status: 405 }, origin);
+    if (!origin) return jsonResponse({ error: "Forbidden" }, { status: 403 }, origin);
+    if (!rateLimit(request)) return jsonResponse({ error: "طلبات كثيرة خلال دقيقة. انتظر قليلًا ثم حاول مجددًا." }, { status: 429 }, origin);
 
     try {
       const body = await request.json();
@@ -83,17 +93,17 @@ export default {
         const match = audio.match(/^data:audio[/][^;]+;base64,([A-Za-z0-9+/=]+)$/);
         const base64 = match ? match[1] : audio;
         if (!base64 || base64.length > 4_500_000 || !/^[A-Za-z0-9+/=]+$/.test(base64)) {
-          return Response.json({ error: "التسجيل غير صالح أو أكبر من الحد المسموح (3 MB)." }, { status: 413 });
+          return jsonResponse({ error: "التسجيل غير صالح أو أكبر من الحد المسموح (3 MB)." }, { status: 413 });
         }
         const result = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: base64, task: "transcribe" });
         const transcript = extractText(result);
-        if (!transcript) return Response.json({ error: "لم يتم العثور على كلام واضح في التسجيل." }, { status: 422 });
-        return Response.json({ text: transcript, model: "@cf/openai/whisper-large-v3-turbo" });
+        if (!transcript) return jsonResponse({ error: "لم يتم العثور على كلام واضح في التسجيل." }, { status: 422 });
+        return jsonResponse({ text: transcript, model: "@cf/openai/whisper-large-v3-turbo" }, {}, origin);
       }
 
       const message = typeof body?.message === "string" ? body.message.trim() : "";
-      if (!message) return Response.json({ error: "Write a message first." }, { status: 400 });
-      if (message.length > 12000) return Response.json({ error: "Message is too long." }, { status: 413 });
+      if (!message) return jsonResponse({ error: "Write a message first." }, { status: 400 }, origin);
+      if (message.length > 12000) return jsonResponse({ error: "Message is too long." }, { status: 413 }, origin);
       const fileText = typeof body?.fileText === "string" ? body.fileText.slice(0, 18000) : "";
       const knowledge = typeof body?.knowledge === "string" ? body.knowledge.slice(0, 14000) : "";
       const images = Array.isArray(body?.images) ? body.images.filter((image) => typeof image === "string" && /^data:image[/](png|jpeg|jpg|webp|gif);base64,/.test(image) && image.length <= 5_500_000).slice(0, 4) : [];
@@ -135,14 +145,14 @@ export default {
         const checked = extractText(reviewed);
         if (checked) text = checked;
       }
-      if (!text) return Response.json({ error: "The AI model returned an empty response. Please try again." }, { status: 502 });
-      return Response.json({ text, model, provider: "cloudflare-workers-ai", usage: result?.usage || null });
+      if (!text) return jsonResponse({ error: "The AI model returned an empty response. Please try again." }, { status: 502 });
+      return jsonResponse({ text, model, provider: "cloudflare-workers-ai", usage: result?.usage || null }, {}, origin);
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       console.error("EMP AI inference error", detail);
-      if (/daily|neurons|quota|limit/i.test(detail)) return Response.json({ error: "وصل EMP AI إلى الحد المجاني اليومي. جرّب مرة أخرى بعد تجديد الحد اليومي." }, { status: 429 });
-      if (/license|accept|agreement/i.test(detail)) return Response.json({ error: "نموذج تحليل الصور يحتاج تفعيل الترخيص من لوحة Cloudflare أولًا." }, { status: 403 });
-      return Response.json({ error: "تعذر الاتصال بمحرك EMP AI. حاول مرة أخرى بعد قليل." }, { status: 503 });
+      if (/daily|neurons|quota|limit/i.test(detail)) return jsonResponse({ error: "وصل EMP AI إلى الحد المجاني اليومي. جرّب مرة أخرى بعد تجديد الحد اليومي." }, { status: 429 });
+      if (/license|accept|agreement/i.test(detail)) return jsonResponse({ error: "نموذج تحليل الصور يحتاج تفعيل الترخيص من لوحة Cloudflare أولًا." }, { status: 403 });
+      return jsonResponse({ error: "تعذر الاتصال بمحرك EMP AI. حاول مرة أخرى بعد قليل." }, { status: 503 });
     }
   }
 };
