@@ -8,6 +8,24 @@ const save=()=>localStorage.setItem("emp-native-chats",JSON.stringify(state.chat
 const headers=()=>({apikey:C.supabaseKey,Authorization:"Bearer "+(state.session?.access_token||C.supabaseKey),"Content-Type":"application/json"});
 async function supa(path,opts={}){const r=await fetch(C.supabaseUrl+path,{...opts,headers:{...headers(),...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.msg||d.message||d.error_description||d.error||"Supabase request failed");return d}
 function setStatus(t,err=false){$("status").textContent=t;$("status").className="status"+(err?" error":"")}
+
+function versionParts(v){return String(v||"0").split(".").map(x=>parseInt(x,10)||0)}
+function isNewerVersion(remote,current){const a=versionParts(remote),b=versionParts(current);for(let i=0;i<Math.max(a.length,b.length);i++){if((a[i]||0)>(b[i]||0))return true;if((a[i]||0)<(b[i]||0))return false}return false}
+async function checkForAppUpdate(){
+ try{
+  const bridge=window.EMP_NATIVE;if(!bridge?.getInfo||!bridge?.notifyUpdate)return;
+  const info=await bridge.getInfo();
+  const response=await fetch("https://raw.githubusercontent.com/youssefali-sudo/EMP-AI/main/public/app-version.json?ts="+Date.now(),{cache:"no-store"});
+  if(!response.ok)return;
+  const manifest=await response.json();
+  if(manifest.appId!=="com.empai.app"||!manifest.version||!manifest.apkUrl||!isNewerVersion(manifest.version,info.version))return;
+  const key="emp-ai-update-notified-"+manifest.version;
+  if(localStorage.getItem(key))return;
+  const sent=await bridge.notifyUpdate({version:manifest.version,notes:manifest.releaseNotes||"يتوفر إصدار جديد من EMP AI.",apkUrl:manifest.apkUrl});
+  if(sent){localStorage.setItem(key,"1");setStatus("يتوفر تحديث جديد: EMP AI "+manifest.version)}
+ }catch(e){console.warn("EMP AI update check:",e)}
+}
+
 function setAuthStatus(t,err=false){$("authStatus").textContent=t;$("authStatus").className="status"+(err?" error":"")}
 function show(which){["auth","welcome","chat"].forEach(x=>$(x).classList.toggle("hide",x!==which))}
 function active(){return state.chats.find(c=>c.id===state.active)}
@@ -77,4 +95,5 @@ document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{if(!state.s
 try{state.chats=JSON.parse(localStorage.getItem("emp-native-chats")||"[]")}catch{state.chats=[]}
 try{state.session=JSON.parse(localStorage.getItem("emp-native-session")||"null");state.user=state.session?.user||null}catch{}
 if(state.session?.access_token){state.active=state.chats[0]?.id||null;show("chat");$("account").textContent="خروج";if(!state.active)newChat();else{$("agent").value=active()?.agent||"general";$("provider").value=active()?.provider||"cloudflare";render()}syncChats()}else show("welcome");
+checkForAppUpdate();
 })();
