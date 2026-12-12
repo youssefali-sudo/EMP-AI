@@ -122,6 +122,7 @@ export default function Home() {
   useEffect(() => {
     const savedLanguage = localStorage.getItem("emp-ai-language");
     if (savedLanguage) setLanguage(savedLanguage);
+    setPrompt(localStorage.getItem("emp-ai-draft") || "");
     try {
       const saved = localStorage.getItem("emp-ai-conversations");
       const parsed = saved ? JSON.parse(saved) : null;
@@ -167,7 +168,6 @@ export default function Home() {
       setMessages([]);
       setStarted(false);
     }
-    setPrompt(localStorage.getItem("emp-ai-draft") || "");
     setHistoryLoaded(true);
   }, []);
 
