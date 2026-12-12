@@ -59,8 +59,8 @@ async function runExternalChat(provider, messages, env, agent) {
     ? { key: env.XAI_API_KEY, endpoint: "https://api.x.ai/v1/chat/completions", model: "grok-4.7" }
     : provider === "mistral"
       ? { key: env.MISTRAL_API_KEY, endpoint: "https://api.mistral.ai/v1/chat/completions", model: "mistral-small-latest" }
-      : { key: env.COHERE_API_KEY, endpoint: "https://api.cohere.com/v2/chat", model: "command-a-03-2025" };
-  if (!config.key) throw new Error(provider === "grok" ? "XAI_API_KEY_MISSING" : provider === "mistral" ? "MISTRAL_API_KEY_MISSING" : "COHERE_API_KEY_MISSING");
+      : { key: env.GROQ_API_KEY, endpoint: "https://api.groq.com/openai/v1/chat/completions", model: "openai/gpt-oss-120b" };
+  if (!config.key) throw new Error(provider === "grok" ? "XAI_API_KEY_MISSING" : provider === "mistral" ? "MISTRAL_API_KEY_MISSING" : "GROQ_API_KEY_MISSING");
   const normalized = messages.map((item) => {
     if (Array.isArray(item.content)) {
       const text = item.content.filter((part) => part?.type === "text").map((part) => part.text || "").join("\n");
@@ -68,13 +68,10 @@ async function runExternalChat(provider, messages, env, agent) {
     }
     return { role: item.role, content: item.content };
   });
-  const isCohere = provider === "cohere";
   const response = await fetch(config.endpoint, {
     method: "POST",
     headers: { "Authorization": "Bearer " + config.key, "Content-Type": "application/json" },
-    body: JSON.stringify(isCohere
-      ? { model: config.model, messages: normalized, max_tokens: agent === "reasoner" ? 1800 : 1400, temperature: agent === "reasoner" ? 0.35 : 0.6 }
-      : { model: config.model, messages: normalized, max_tokens: agent === "reasoner" ? 1800 : 1400, temperature: agent === "reasoner" ? 0.35 : 0.6 }),
+    body: JSON.stringify({ model: config.model, messages: normalized, max_tokens: agent === "reasoner" ? 1800 : 1400, temperature: agent === "reasoner" ? 0.35 : 0.6 }),
     signal: AbortSignal.timeout(55000)
   });
   const data = await response.json().catch(() => ({}));
@@ -82,7 +79,7 @@ async function runExternalChat(provider, messages, env, agent) {
     console.error("EMP AI provider error", provider, response.status, data?.error?.message || data?.message || "");
     throw new Error("PROVIDER_REQUEST_FAILED:" + response.status);
   }
-  const answer = isCohere ? data?.message?.content : data?.choices?.[0]?.message?.content;
+  const answer = data?.choices?.[0]?.message?.content;
   const text = typeof answer === "string" ? answer.trim() : Array.isArray(answer) ? answer.map(x => x?.text || "").join("\n").trim() : "";
   if (!text) throw new Error("PROVIDER_EMPTY_RESPONSE");
   return { text, model: config.model, provider };
@@ -155,7 +152,7 @@ export default {
       const agent = typeof body?.agent === "string" && agentPrompts[body.agent] ? body.agent : "general";
       const openKnowledge = agent === 'educator' && !knowledge ? await fetchOpenKnowledge(message) : '';
       const referenceKnowledge = [knowledge, openKnowledge].filter(Boolean).join('\n\n');
-      const requestedProvider = ["cloudflare", "grok", "mistral", "cohere"].includes(body?.provider) ? body.provider : "cloudflare";
+      const requestedProvider = ["cloudflare", "grok", "mistral", "groq"].includes(body?.provider) ? body.provider : "cloudflare";
       if (requestedProvider !== "cloudflare" && images.length) {
         return jsonResponse({ error: "تحليل الصور متاح حاليًا عبر محرك Cloudflare. اختر Cloudflare لهذه الرسالة." }, { status: 400 }, origin);
       }
@@ -198,7 +195,7 @@ export default {
       console.error("EMP AI inference error", detail);
       if (detail === "XAI_API_KEY_MISSING") return jsonResponse({ error: "مفتاح Grok غير مضبوط بعد في Cloudflare Secret باسم XAI_API_KEY." }, { status: 503 }, origin);
       if (detail === "MISTRAL_API_KEY_MISSING") return jsonResponse({ error: "مفتاح Mistral غير مضبوط بعد في Cloudflare Secret باسم MISTRAL_API_KEY." }, { status: 503 }, origin);
-      if (detail === "COHERE_API_KEY_MISSING") return jsonResponse({ error: "مفتاح Cohere غير مضبوط بعد في Cloudflare Secret باسم COHERE_API_KEY." }, { status: 503 }, origin);
+      if (detail === "GROQ_API_KEY_MISSING") return jsonResponse({ error: "مفتاح Groq غير مضبوط بعد في Cloudflare Secret باسم GROQ_API_KEY." }, { status: 503 }, origin);
       if (/daily|neurons|quota|limit/i.test(detail)) return jsonResponse({ error: "وصل EMP AI إلى الحد المجاني اليومي. جرّب مرة أخرى بعد تجديد الحد اليومي." }, { status: 429 }, origin);
       if (/license|accept|agreement/i.test(detail)) return jsonResponse({ error: "نموذج تحليل الصور يحتاج تفعيل الترخيص من لوحة Cloudflare أولًا." }, { status: 403 }, origin);
       return jsonResponse({ error: "تعذر الاتصال بمحرك EMP AI. حاول مرة أخرى بعد قليل." }, { status: 503 }, origin);
