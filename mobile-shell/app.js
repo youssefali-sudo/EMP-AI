@@ -124,6 +124,20 @@ $("deleteChat").onclick=async()=>{const c=active();if(!c)return;if(!window.confi
 $("agent").onchange=()=>{const c=active();if(c){c.agent=$("agent").value;save()}};
 $("provider").onchange=()=>{const c=active();if(c){c.provider=$("provider").value;save()}};
 $("attach").onclick=()=>$("fileInput").click();
+$("audioAttach").onclick=()=>$("audioInput").click();
+$("audioInput").onchange=async e=>{
+ const file=e.target.files?.[0];e.target.value="";if(!file)return;
+ if(file.size>3*1024*1024)return setStatus("الحد الأقصى للملف الصوتي 3 ميجابايت.",true);
+ if(!file.type.startsWith("audio/")&&!/\.(mp3|wav|m4a|ogg|webm|flac|mpeg)$/i.test(file.name))return setStatus("اختر ملفًا صوتيًا بصيغة MP3 أو WAV أو M4A أو OGG.",true);
+ setStatus("EMP AI يحوّل الصوت إلى نص...");
+ try{
+  const audio=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
+  const response=await fetch(C.engineUrl+"/api/transcribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({audio})});
+  const result=await response.json();if(!response.ok)throw Error(result.error||"تعذر تفريغ التسجيل");
+  $("prompt").value=($("prompt").value?$("prompt").value+"\n\n":"")+result.text;
+  $("prompt").focus();setStatus("تم تحويل الصوت إلى نص. راجعه ثم أرسله.");
+ }catch(error){setStatus(error.message||"تعذر تحويل الصوت إلى نص.",true)}
+};
 $("fileInput").onchange=async e=>{
  for(const file of Array.from(e.target.files||[])){
   if(file.size>5*1024*1024){setStatus("الحد الأقصى للمرفق 5 ميجابايت: "+file.name,true);continue}
