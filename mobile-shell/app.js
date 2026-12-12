@@ -1,9 +1,9 @@
 (() => {
-const C=window.EMP_CONFIG, $=id=>document.getElementById(id);
-const state={session:null,user:null,mode:"signin",chats:[],active:null,busy:false};
-const agents=["general","developer","researcher","tutor","writer","analyst","reasoner","educator"];
+"use strict";
+const C=window.EMP_CONFIG,$=id=>document.getElementById(id);
+const state={session:null,user:null,mode:"signin",chats:[],active:null,busy:false,controller:null,images:[],fileText:"",fileNames:[]};
 const uid=()=>crypto.randomUUID();
-const safe=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const save=()=>localStorage.setItem("emp-native-chats",JSON.stringify(state.chats));
 const headers=()=>({apikey:C.supabaseKey,Authorization:"Bearer "+(state.session?.access_token||C.supabaseKey),"Content-Type":"application/json"});
 async function supa(path,opts={}){const r=await fetch(C.supabaseUrl+path,{...opts,headers:{...headers(),...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.msg||d.message||d.error_description||d.error||"Supabase request failed");return d}
@@ -11,17 +11,68 @@ function setStatus(t,err=false){$("status").textContent=t;$("status").className=
 function setAuthStatus(t,err=false){$("authStatus").textContent=t;$("authStatus").className="status"+(err?" error":"")}
 function show(which){["auth","welcome","chat"].forEach(x=>$(x).classList.toggle("hide",x!==which))}
 function active(){return state.chats.find(c=>c.id===state.active)}
-function render(){const c=active();$("messages").innerHTML=(c?.messages||[]).map(m=>'<div class="msg '+(m.role==="user"?"user":"assistant")+'">'+safe(m.content)+'</div>').join("");$("messages").scrollTop=$("messages").scrollHeight;$("history").innerHTML=state.chats.slice().sort((a,b)=>b.updatedAt-a.updatedAt).map(c=>'<button class="ghost" data-chat="'+c.id+'">'+safe(c.title||"محادثة جديدة")+'</button>').join("");$("history").querySelectorAll("[data-chat]").forEach(b=>b.onclick=()=>{state.active=b.dataset.chat;const selected=active();$("agent").value=selected?.agent||"general";$("provider").value=selected?.provider||"cloudflare";render()})}
+function markdown(src){
+ let s=esc(src);
+ s=s.replace(/```([\w+-]*)\n?([\s\S]*?)```/g,(_,lang,code)=>'<pre><code>'+code+'</code></pre>');
+ s=s.replace(/`([^`\n]+)`/g,'<code>$1</code>');
+ s=s.replace(/^### (.+)$/gm,'<h3>$1</h3>').replace(/^## (.+)$/gm,'<h2>$1</h2>').replace(/^# (.+)$/gm,'<h1>$1</h1>');
+ s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');
+ s=s.replace(/^[-*] (.+)$/gm,'• $1');
+ return s.replace(/\n/g,"<br>");
+}
+function render(){
+ const c=active();
+ $("messages").innerHTML=(c?.messages||[]).map((m,i)=>'<article class="msg '+(m.role==="user"?"user":"assistant")+'">'+(m.role==="assistant"?markdown(m.content):esc(m.content).replace(/\n/g,"<br>"))+(m.role==="assistant"?'<div class="msg-actions"><button data-copy="'+i+'">نسخ الإجابة</button></div>':"")+'</article>').join("");
+ $("messages").scrollTop=$("messages").scrollHeight;
+ $("history").innerHTML=state.chats.slice().sort((a,b)=>b.updatedAt-a.updatedAt).map(c=>'<button class="ghost" data-chat="'+esc(c.id)+'">'+esc(c.title||"محادثة جديدة")+'</button>').join("");
+ $("history").querySelectorAll("[data-chat]").forEach(b=>b.onclick=()=>{state.active=b.dataset.chat;const selected=active();$("agent").value=selected?.agent||"general";$("provider").value=selected?.provider||"cloudflare";render()});
+ $("messages").querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{const m=active()?.messages[Number(b.dataset.copy)];if(m)navigator.clipboard?.writeText(m.content).then(()=>setStatus("تم نسخ الإجابة")).catch(()=>setStatus("تعذر النسخ",true))});
+}
+function clearAttachments(){state.images=[];state.fileText="";state.fileNames=[];$("fileInput").value="";$("attachmentPreview").textContent=""}
+function updateAttachmentPreview(){$("attachmentPreview").textContent=state.fileNames.length?"المرفقات: "+state.fileNames.join("، "):""}
 function newChat(){const c={id:uid(),title:"محادثة جديدة",agent:"general",provider:"cloudflare",messages:[],updatedAt:Date.now()};state.chats.unshift(c);state.active=c.id;save();render();$("agent").value="general";$("provider").value="cloudflare";show("chat")}
 function storeMessage(role,content){const c=active();if(!c)return;c.messages.push({role,content});if(role==="user"&&c.title==="محادثة جديدة")c.title=content.slice(0,34);c.updatedAt=Date.now();save();render()}
-async function syncChats(){if(!state.session)return;try{const rows=await supa("/rest/v1/conversations?select=id,title,agent_id,messages,updated_at&order=updated_at.desc&limit=50");const cloud=rows.map(r=>({id:r.id,title:r.title,agent:r.agent_id||"general",messages:Array.isArray(r.messages)?r.messages:[],updatedAt:Date.parse(r.updated_at)||Date.now()}));const ids=new Set(cloud.map(c=>c.id));state.chats=[...cloud,...state.chats.filter(c=>!ids.has(c.id))].slice(0,50);save();const payload=state.chats.map(c=>({id:c.id,user_id:state.user.id,title:c.title,agent_id:c.agent,messages:c.messages,updated_at:new Date(c.updatedAt).toISOString()}));if(payload.length)await supa("/rest/v1/conversations?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(payload)});$("sync").textContent="متزامن ☁";render()}catch(e){$("sync").textContent="محلي فقط";setStatus("تعذر مزامنة المحادثات: "+e.message,true)}}
-async function auth(){const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6)return setAuthStatus("أدخل بريدًا صحيحًا وكلمة مرور من 6 أحرف على الأقل.",true);$("authSubmit").disabled=true;setAuthStatus("جارٍ الاتصال...");try{const path=state.mode==="signup"?"/auth/v1/signup":"/auth/v1/token?grant_type=password";const r=await fetch(C.supabaseUrl+path,{method:"POST",headers:{apikey:C.supabaseKey,"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw Error(d.msg||d.message||d.error_description||"تعذر تسجيل الدخول");if(!d.access_token){setAuthStatus("تم إنشاء الحساب. تحقق من بريدك الإلكتروني ثم سجّل الدخول.");return}state.session=d;state.user=d.user;localStorage.setItem("emp-native-session",JSON.stringify(d));show("chat");$("account").textContent="خروج";await syncChats();if(!state.chats.length)newChat();}catch(e){setAuthStatus(e.message,true)}finally{$("authSubmit").disabled=false}}
-async function send(){const text=$("prompt").value.trim();if(!text||state.busy)return;if(!state.session){show("auth");return}if(!active())newChat();$("prompt").value="";state.busy=true;storeMessage("user",text);setStatus("EMP AI يفكر...");$("send").disabled=true;try{const c=active();const r=await fetch(C.engineUrl+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,messages:c.messages.slice(-20),agent:$("agent").value,provider:$("provider").value})});const d=await r.json();if(!r.ok)throw Error(d.error||"تعذر الاتصال بالمحرك");storeMessage("assistant",d.text);setStatus("جاهز • "+(d.model||"EMP AI"));await syncChats()}catch(e){setStatus(e.message,true);storeMessage("assistant","تعذر إكمال الطلب: "+e.message)}finally{state.busy=false;$("send").disabled=false}}
+async function syncChats(){if(!state.session)return;try{const rows=await supa("/rest/v1/conversations?select=id,title,agent_id,messages,updated_at&order=updated_at.desc&limit=50");const cloud=rows.map(r=>({id:r.id,title:r.title,agent:r.agent_id||"general",provider:"cloudflare",messages:Array.isArray(r.messages)?r.messages:[],updatedAt:Date.parse(r.updated_at)||Date.now()}));const ids=new Set(cloud.map(c=>c.id));state.chats=[...cloud,...state.chats.filter(c=>!ids.has(c.id))].slice(0,50);save();const payload=state.chats.map(c=>({id:c.id,user_id:state.user.id,title:c.title,agent_id:c.agent,messages:c.messages,updated_at:new Date(c.updatedAt).toISOString()}));if(payload.length)await supa("/rest/v1/conversations?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(payload)});$("sync").textContent="متزامن ☁";render()}catch(e){$("sync").textContent="محلي فقط";setStatus("تعذر مزامنة المحادثات: "+e.message,true)}}
+async function auth(){const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6)return setAuthStatus("أدخل بريدًا صحيحًا وكلمة مرور من 6 أحرف على الأقل.",true);$("authSubmit").disabled=true;setAuthStatus("جارٍ الاتصال...");try{const path=state.mode==="signup"?"/auth/v1/signup":"/auth/v1/token?grant_type=password";const r=await fetch(C.supabaseUrl+path,{method:"POST",headers:{apikey:C.supabaseKey,"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw Error(d.msg||d.message||d.error_description||"تعذر تسجيل الدخول");if(!d.access_token){setAuthStatus("تم إنشاء الحساب. تحقق من بريدك الإلكتروني ثم سجّل الدخول.");return}state.session=d;state.user=d.user;localStorage.setItem("emp-native-session",JSON.stringify(d));show("chat");$("account").textContent="خروج";await syncChats();if(!state.chats.length)newChat()}catch(e){setAuthStatus(e.message,true)}finally{$("authSubmit").disabled=false}}
+async function send(){
+ const text=$("prompt").value.trim();if((!text&&!state.images.length&&!state.fileText)||state.busy)return;
+ if(!state.session){show("auth");return}if(!active())newChat();
+ const c=active(),images=state.images.slice(),fileText=state.fileText;
+ const visibleText=text||"راجع المرفقات المرسلة.";
+ $("prompt").value="";state.busy=true;c.agent=$("agent").value;c.provider=$("provider").value;
+ storeMessage("user",visibleText+(state.fileNames.length?"\n[مرفقات: "+state.fileNames.join("، ")+"]":""));
+ clearAttachments();setStatus("EMP AI يحلل طلبك...");$("send").disabled=true;$("stop").classList.remove("hide");state.controller=new AbortController();
+ try{
+  const r=await fetch(C.engineUrl+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:state.controller.signal,body:JSON.stringify({message:visibleText,messages:c.messages.slice(-20),agent:c.agent,provider:c.provider,images,fileText})});
+  const d=await r.json();if(!r.ok)throw Error(d.error||"تعذر الاتصال بالمحرك");
+  storeMessage("assistant",d.text);setStatus("اكتملت الإجابة • "+(d.model||"EMP AI"));
+  await syncChats();
+ }catch(e){if(e.name==="AbortError"){setStatus("تم إيقاف الطلب.");}else{setStatus(e.message,true);storeMessage("assistant","تعذر إكمال الطلب: "+e.message)}}
+ finally{state.busy=false;state.controller=null;$("send").disabled=false;$("stop").classList.add("hide")}
+}
 $("theme").onclick=()=>{const t=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=t;localStorage.setItem("emp-native-theme",t)};
-const theme=localStorage.getItem("emp-native-theme")||"dark";document.documentElement.dataset.theme=theme;
+document.documentElement.dataset.theme=localStorage.getItem("emp-native-theme")||"dark";
 $("account").onclick=async()=>{if(state.session){try{await fetch(C.supabaseUrl+"/auth/v1/logout",{method:"POST",headers:headers()})}catch{}state.session=null;state.user=null;localStorage.removeItem("emp-native-session");$("account").textContent="دخول";show("welcome")}else{state.mode="signin";$("authTitle").textContent="تسجيل الدخول";$("authSubmit").textContent="تسجيل الدخول";show("auth")}};
-$("authSubmit").onclick=auth;$("authSwitch").onclick=()=>{state.mode=state.mode==="signin"?"signup":"signin";$("authTitle").textContent=state.mode==="signup"?"إنشاء حساب":"تسجيل الدخول";$("authSubmit").textContent=state.mode==="signup"?"إنشاء الحساب":"تسجيل الدخول";$("authSwitch").textContent=state.mode==="signup"?"لديك حساب؟ تسجيل الدخول":"إنشاء حساب جديد"};
-$("send").onclick=send;$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});$("newChat").onclick=newChat;$("agent").onchange=()=>{const c=active();if(c){c.agent=$("agent").value;save()}};$("provider").onchange=()=>{const c=active();if(c){c.provider=$("provider").value;save()}};
+$("authSubmit").onclick=auth;
+$("authSwitch").onclick=()=>{state.mode=state.mode==="signin"?"signup":"signin";$("authTitle").textContent=state.mode==="signup"?"إنشاء حساب":"تسجيل الدخول";$("authSubmit").textContent=state.mode==="signup"?"إنشاء الحساب":"تسجيل الدخول";$("authSwitch").textContent=state.mode==="signup"?"لديك حساب؟ تسجيل الدخول":"إنشاء حساب جديد"};
+$("send").onclick=send;$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+$("stop").onclick=()=>state.controller?.abort();$("newChat").onclick=newChat;
+$("agent").onchange=()=>{const c=active();if(c){c.agent=$("agent").value;save()}};
+$("provider").onchange=()=>{const c=active();if(c){c.provider=$("provider").value;save()}};
+$("attach").onclick=()=>$("fileInput").click();
+$("fileInput").onchange=async e=>{
+ for(const file of Array.from(e.target.files||[])){
+  if(file.size>5*1024*1024){setStatus("الحد الأقصى للمرفق 5 ميجابايت: "+file.name,true);continue}
+  if(file.type.startsWith("image/")){
+   if(state.images.length>=4){setStatus("يمكن إرفاق 4 صور كحد أقصى.",true);continue}
+   const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});
+   state.images.push(data);state.fileNames.push(file.name);
+  }else if(/\.(txt|md|json|csv)$/i.test(file.name)||file.type.startsWith("text/")){
+   const text=await file.text();state.fileText=(state.fileText+"\n\n--- "+file.name+" ---\n"+text).slice(0,18000);state.fileNames.push(file.name);
+  }else{setStatus("الملفات المدعومة حاليًا: الصور وTXT وMD وJSON وCSV.",true)}
+ }
+ updateAttachmentPreview();e.target.value="";
+};
 document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{if(!state.session){show("auth");return}if(!active())newChat();show("chat");$("prompt").value=b.dataset.prompt;$("prompt").focus()});
 try{state.chats=JSON.parse(localStorage.getItem("emp-native-chats")||"[]")}catch{state.chats=[]}
 try{state.session=JSON.parse(localStorage.getItem("emp-native-session")||"null");state.user=state.session?.user||null}catch{}
