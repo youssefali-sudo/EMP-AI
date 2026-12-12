@@ -669,6 +669,7 @@ export default function Home() {
             <div className="eyebrow"><span className="eyebrow-spark"><Sparkles size={13}/></span> YOUR INTELLIGENCE, EXPANDED <span className="eyebrow-line"/></div>
             <h1>{locale.headline}<br/><span>{locale.possible}</span></h1>
             <p className="hero-copy">{locale.intro}</p>
+            <a href="https://github.com/youssefali-sudo/EMP-AI/releases" target="_blank" rel="noopener noreferrer" className="download-app-link" style={{display:"inline-flex",alignItems:"center",gap:9,marginTop:22,padding:"12px 18px",borderRadius:13,background:"#0b1d45",color:"#fff",fontWeight:700,textDecoration:"none",boxShadow:"0 10px 28px #0b1d4526"}}><Download size={17}/> تحميل تطبيق EMP AI للأندرويد</a>
           </div>}
           {started&&<div className="conversation" aria-live="polite">
             <div className="conversation-toolbar"><span>{messages.length} messages</span><div className="toolbar-actions"><button onClick={exportConversation} disabled={!messages.length}><Download size={14}/> Export chat</button><button onClick={exportAllChats} disabled={!conversations.length}><Download size={14}/> Backup all</button><label className="import-backup"><Upload size={14}/> Import<input type="file" accept=".json,application/json" hidden onChange={e=>{importAllChats(e.target.files?.[0]);e.currentTarget.value="";}}/></label></div></div>
