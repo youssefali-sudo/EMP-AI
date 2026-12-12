@@ -9,7 +9,8 @@ type LibraryItem = { id: string; name: string; path: string; mime_type: string; 
 type ProjectItem = { id: string; name: string; description: string; created_at: string };
 type PendingAttachment = { name: string; images: string[]; fileText: string };
 type AgentId = "general" | "developer" | "researcher" | "tutor" | "writer" | "analyst" | "reasoner" | "educator";
-type ChatSession = { id: string; title: string; messages: ChatMessage[]; updatedAt: number; agent?: AgentId; pinned?: boolean; titleEdited?: boolean };
+type ProviderId = "cloudflare" | "mistral" | "ollama";
+type ChatSession = { id: string; title: string; messages: ChatMessage[]; updatedAt: number; agent?: AgentId; provider?: ProviderId; pinned?: boolean; titleEdited?: boolean };
 const agents: { id: AgentId; icon: string; en: string; ar: string; desc: string }[] = [
   { id: "general", icon: "✳", en: "General assistant", ar: "المساعد العام", desc: "Everyday questions and ideas" },
   { id: "developer", icon: "⌘", en: "Developer", ar: "مطور برمجيات", desc: "Code, debug, and build" },
@@ -43,6 +44,7 @@ export default function Home() {
   const [authMessage,setAuthMessage] = useState("");
   const [cloudReady,setCloudReady] = useState(false);
   const [selectedAgent,setSelectedAgent] = useState<AgentId>("general");
+  const [selectedProvider,setSelectedProvider] = useState<ProviderId>("cloudflare");
   const [prompt,setPrompt] = useState("");
   const [language,setLanguage] = useState("auto");
   const activeLanguage = language === "auto" ? (typeof navigator !== "undefined" && navigator.language ? navigator.language.split("-")[0] : "en") : language;
@@ -134,6 +136,7 @@ export default function Home() {
             title: typeof chat.title === "string" ? chat.title : "New conversation",
             updatedAt: typeof chat.updatedAt === "number" ? chat.updatedAt : Date.now(),
             agent: (chat.agent || "general") as AgentId,
+            provider: (["cloudflare","mistral","ollama"].includes(chat.provider) ? chat.provider : "cloudflare") as ProviderId,
             pinned: !!chat.pinned,
             titleEdited: !!chat.titleEdited,
             messages: chat.messages.filter((item: unknown): item is ChatMessage => !!item && typeof item === "object" && (((item as ChatMessage).role === "user") || ((item as ChatMessage).role === "assistant")) && typeof (item as ChatMessage).content === "string")
@@ -178,6 +181,7 @@ export default function Home() {
       const firstUserMessage = messages.find((message) => message.role === "user")?.content;
       const updated: ChatSession = {
         id: activeChatId,
+        provider: selectedProvider,
         title: existing?.titleEdited ? existing.title : firstUserMessage ? firstUserMessage.slice(0, 42) + (firstUserMessage.length > 42 ? "…" : "") : "New conversation",
         messages,
         updatedAt: Date.now(),
@@ -187,7 +191,7 @@ export default function Home() {
       };
       return [updated, ...current.filter((chat) => chat.id !== activeChatId)].slice(0, 50);
     });
-  }, [messages, activeChatId, historyLoaded, selectedAgent]);
+  }, [messages, activeChatId, historyLoaded, selectedAgent, selectedProvider]);
 
   useEffect(() => {
     localStorage.setItem("emp-ai-draft", prompt);
@@ -235,6 +239,7 @@ export default function Home() {
 
       const cloudChats: ChatSession[] = (data || []).map((row) => ({
         id: row.id, title: row.title, agent: (row.agent_id || "general") as AgentId,
+        provider: localChats.find(chat => chat.id === row.id)?.provider || "cloudflare",
         pinned: !!localChats.find(chat => chat.id === row.id)?.pinned,
         titleEdited: !!localChats.find(chat => chat.id === row.id)?.titleEdited,
         messages: Array.isArray(row.messages) ? row.messages as ChatMessage[] : [],
@@ -250,6 +255,7 @@ export default function Home() {
         setActiveChatId(active.id);
         setMessages(active.messages);
         setSelectedAgent(active.agent || "general");
+        setSelectedProvider(active.provider || "cloudflare");
         setStarted(active.messages.length > 0);
       }
       setCloudReady(true);
@@ -508,6 +514,7 @@ export default function Home() {
         message: text || "حلّل المرفق المرسل.",
         messages: nextMessages,
         agent: selectedAgent,
+        provider: selectedProvider,
         images: attachment?.images || [],
         fileText: attachment?.fileText || "",
         knowledge
@@ -605,7 +612,7 @@ export default function Home() {
     const fresh: ChatSession = { id, title: "New conversation", messages: [], updatedAt: Date.now(), agent: "general" };
     setConversations((current) => [fresh, ...current.filter((chat) => chat.messages.length > 0)].slice(0, 50));
     setActiveChatId(id);
-    setPrompt(""); localStorage.removeItem("emp-ai-draft"); setMessages([]); setError(""); setStarted(false); setSelectedAgent("general"); setMenu(false);
+    setPrompt(""); localStorage.removeItem("emp-ai-draft"); setMessages([]); setError(""); setStarted(false); setSelectedAgent("general"); setSelectedProvider("cloudflare"); setMenu(false);
   }
 
   function openChat(chat: ChatSession) {
@@ -615,6 +622,7 @@ export default function Home() {
     setError("");
     setStarted(chat.messages.length > 0);
     setSelectedAgent(chat.agent || "general");
+    setSelectedProvider(chat.provider || "cloudflare");
     setMenu(false);
   }
 
@@ -668,7 +676,7 @@ export default function Home() {
             {error&&<div className="assistant-message"><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="error-note">{error}<button className="retry-button" onClick={()=>send(messages.filter(m=>m.role==="user").at(-1)?.content || "",true)} disabled={busy}><RotateCcw size={12}/> Retry</button></div></div></div>}
           </div>}
           <div className="composer-wrap">
-            <div className="agent-bar"><span><Bot size={15}/> {activeLanguage==="ar"?"اختر الوكيل":"AI AGENT"}</span><select value={selectedAgent} onChange={e=>setSelectedAgent(e.target.value as AgentId)}>{agents.map(agent=><option key={agent.id} value={agent.id}>{agent.icon} {activeLanguage==="ar"?agent.ar:agent.en}</option>)}</select><small>{agents.find(a=>a.id===selectedAgent)?.desc}</small></div>
+            <div className="agent-bar"><span><Bot size={15}/> {activeLanguage==="ar"?"اختر الوكيل":"AI AGENT"}</span><select value={selectedAgent} onChange={e=>setSelectedAgent(e.target.value as AgentId)}>{agents.map(agent=><option key={agent.id} value={agent.id}>{agent.icon} {activeLanguage==="ar"?agent.ar:agent.en}</option>)}</select><span className="provider-label">{activeLanguage==="ar"?"المحرك":"ENGINE"}</span><select value={selectedProvider} onChange={e=>setSelectedProvider(e.target.value as ProviderId)} aria-label="AI model provider"><option value="cloudflare">EMP Core</option><option value="mistral">Mistral</option><option value="ollama">Ollama Cloud</option></select><small>{agents.find(a=>a.id===selectedAgent)?.desc}</small></div>
             <div className="composer"><input ref={fileInputRef} type="file" hidden accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml" onChange={e=>{handleChatFile(e.target.files?.[0]);e.currentTarget.value="";}}/><input ref={audioInputRef} type="file" hidden accept="audio/*" onChange={e=>{handleAudioFile(e.target.files?.[0]);e.currentTarget.value="";}}/>{pendingAttachment&&<div className="pending-attachment"><span>{pendingAttachment.name}</span><button onClick={()=>setPendingAttachment(null)} aria-label="Remove attachment"><X size={14}/></button></div>}{mediaBusy&&<div className="pending-attachment">جارٍ تجهيز المرفق…</div>}<textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={locale.placeholder} rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach image, video, or text file" onClick={()=>fileInputRef.current?.click()}><Paperclip size={17}/><span>{locale.attach}</span></button><button title="Choose an image" onClick={()=>fileInputRef.current?.click()}><ImageIcon size={17}/><span>{locale.image}</span></button><button title="Transcribe audio" onClick={()=>audioInputRef.current?.click()}><Mic size={17}/><span>{locale.voice}</span></button></div><button className="send" onClick={()=>send()} disabled={(!prompt.trim()&&!pendingAttachment)||busy||mediaBusy} aria-label="Send message">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
             <div className="composer-foot"><span><ShieldCheck size={13}/> {locale.pace}</span><span>{locale.enter}</span></div>
           </div>
