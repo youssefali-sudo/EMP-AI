@@ -75,6 +75,12 @@ $("authSubmit").onclick=auth;
 $("authSwitch").onclick=()=>{state.mode=state.mode==="signin"?"signup":"signin";$("authTitle").textContent=state.mode==="signup"?"إنشاء حساب":"تسجيل الدخول";$("authSubmit").textContent=state.mode==="signup"?"إنشاء الحساب":"تسجيل الدخول";$("authSwitch").textContent=state.mode==="signup"?"لديك حساب؟ تسجيل الدخول":"إنشاء حساب جديد"};
 $("send").onclick=send;$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 $("stop").onclick=()=>state.controller?.abort();$("newChat").onclick=newChat;
+$("renameChat").onclick=()=>{const c=active();if(!c)return;const name=window.prompt("اسم المحادثة الجديد:",c.title||"محادثة جديدة");if(name&&name.trim()){c.title=name.trim().slice(0,80);c.updatedAt=Date.now();save();render();setStatus("تم تحديث اسم المحادثة.")}};
+$("exportChat").onclick=()=>{const c=active();if(!c)return;const content=["# "+(c.title||"محادثة EMP AI"),"",...c.messages.map(m=>(m.role==="user"?"## أنت":"## EMP AI")+"
+
+"+m.content)].join("\n\n");const blob=new Blob([content],{type:"text/markdown;charset=utf-8"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=(c.title||"emp-ai-chat").replace(/[^\p{L}\p{N}-]+/gu,"-")+".md";link.click();URL.revokeObjectURL(url);setStatus("تم تصدير المحادثة.")};
+$("deleteChat").onclick=async()=>{const c=active();if(!c)return;if(!window.confirm("حذف هذه المحادثة نهائيًا؟"))return;try{if(state.session)await supa("/rest/v1/conversations?id=eq."+encodeURIComponent(c.id),{method:"DELETE",headers:{Prefer:"return=minimal"}})}catch(e){setStatus("تعذر حذف النسخة السحابية: "+e.message,true);return}state.chats=state.chats.filter(x=>x.id!==c.id);state.active=state.chats[0]?.id||null;save();if(!state.active)newChat();else{const next=active();$("agent").value=next.agent||"general";$("provider").value=next.provider||"cloudflare";render()}setStatus("تم حذف المحادثة.")};
+
 $("agent").onchange=()=>{const c=active();if(c){c.agent=$("agent").value;save()}};
 $("provider").onchange=()=>{const c=active();if(c){c.provider=$("provider").value;save()}};
 $("attach").onclick=()=>$("fileInput").click();
