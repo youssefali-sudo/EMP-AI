@@ -96,4 +96,6 @@ try{state.chats=JSON.parse(localStorage.getItem("emp-native-chats")||"[]")}catch
 try{state.session=JSON.parse(localStorage.getItem("emp-native-session")||"null");state.user=state.session?.user||null}catch{}
 if(state.session?.access_token){state.active=state.chats[0]?.id||null;show("chat");$("account").textContent="خروج";if(!state.active)newChat();else{$("agent").value=active()?.agent||"general";$("provider").value=active()?.provider||"cloudflare";render()}syncChats()}else show("welcome");
 checkForAppUpdate();
+window.addEventListener("emp-ai-app-resumed",checkForAppUpdate);
+setInterval(checkForAppUpdate,6*60*60*1000);
 })();
