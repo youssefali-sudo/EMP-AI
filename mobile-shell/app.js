@@ -115,7 +115,35 @@ $("send").onclick=send;
 $("prompt").value=localStorage.getItem("emp-native-draft")||"";
 $("prompt").addEventListener("input",()=>localStorage.setItem("emp-native-draft",$("prompt").value));
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
-$("stop").onclick=()=>state.controller?.abort();$("newChat").onclick=newChat;
+$("stop").onclick=()=>state.controller?.abort();$("backupChats").onclick=()=>{
+ const payload={format:"emp-ai-backup-v1",createdAt:new Date().toISOString(),chats:state.chats};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+ const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="EMP-AI-backup-"+new Date().toISOString().slice(0,10)+".json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);setStatus("تم إنشاء نسخة احتياطية من محادثاتك.");
+};
+$("importChats").onclick=()=>$("backupInput").click();
+$("backupInput").onchange=async e=>{
+ const file=e.target.files?.[0];e.target.value="";if(!file)return;
+ if(file.size>10*1024*1024)return setStatus("ملف النسخة الاحتياطية أكبر من 10 ميجابايت.",true);
+ try{
+  const data=JSON.parse(await file.text());if(data?.format!=="emp-ai-backup-v1"||!Array.isArray(data.chats))throw Error("صيغة النسخة الاحتياطية غير صحيحة.");
+  const valid=data.chats.slice(0,200).filter(x=>x&&Array.isArray(x.messages)).map(x=>({
+   id:typeof x.id==="string"&&x.id.length<100?x.id:uid(),
+   title:String(x.title||"محادثة مستوردة").slice(0,80),
+   agent:["general","developer","researcher","tutor","writer","analyst","reasoner","educator"].includes(x.agent)?x.agent:"general",
+   provider:["cloudflare","mistral","ollama"].includes(x.provider)?x.provider:"cloudflare",
+   pinned:!!x.pinned,
+   messages:x.messages.slice(0,500).filter(m=>m&&(m.role==="user"||m.role==="assistant")&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,20000)})),
+   updatedAt:Number(x.updatedAt)||Date.now()
+  }));
+  const merged=new Map(state.chats.map(x=>[x.id,x]));
+  for(const item of valid){const old=merged.get(item.id);if(!old||item.updatedAt>=old.updatedAt)merged.set(item.id,item)}
+  state.chats=[...merged.values()].sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,200);
+  if(!state.active)state.active=state.chats[0]?.id||null;
+  save();render();if(state.session)await syncChats();
+  setStatus("تم استيراد "+valid.length+" محادثة ودمجها مع السجل الحالي.");
+ }catch(error){setStatus(error.message||"تعذر استيراد النسخة الاحتياطية.",true)}
+};
+$("newChat").onclick=newChat;
 $("pinChat").onclick=()=>{const c=active();if(c){c.pinned=!c.pinned;save();render();setStatus(c.pinned?"تم تثبيت المحادثة أعلى القائمة.":"تم إلغاء تثبيت المحادثة.")}};
 $("historySearch").addEventListener("input",render);
 $("renameChat").onclick=()=>{const c=active();if(!c)return;const name=window.prompt("اسم المحادثة الجديد:",c.title||"محادثة جديدة");if(name&&name.trim()){c.title=name.trim().slice(0,80);c.updatedAt=Date.now();save();render();setStatus("تم تحديث اسم المحادثة.")}};
