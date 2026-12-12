@@ -53,6 +53,41 @@ function jsonResponse(data, init = {}, origin = "") {
   return new Response(JSON.stringify(data), { ...init, headers });
 }
 
+
+async function runExternalChat(provider, messages, env, agent) {
+  const config = provider === "grok"
+    ? { key: env.XAI_API_KEY, endpoint: "https://api.x.ai/v1/chat/completions", model: "grok-3-mini" }
+    : { key: env.MISTRAL_API_KEY, endpoint: "https://api.mistral.ai/v1/chat/completions", model: "mistral-small-latest" };
+  if (!config.key) throw new Error(provider === "grok" ? "XAI_API_KEY_MISSING" : "MISTRAL_API_KEY_MISSING");
+  const normalized = messages.map((item) => {
+    if (Array.isArray(item.content)) {
+      const text = item.content.filter((part) => part?.type === "text").map((part) => part.text || "").join("\n");
+      return { role: item.role, content: text };
+    }
+    return { role: item.role, content: item.content };
+  });
+  const response = await fetch(config.endpoint, {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + config.key, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: config.model,
+      messages: normalized,
+      max_tokens: agent === "reasoner" ? 1800 : 1400,
+      temperature: agent === "reasoner" ? 0.35 : 0.6
+    }),
+    signal: AbortSignal.timeout(55000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("EMP AI provider error", provider, response.status, data?.error?.message || data?.message || "");
+    throw new Error("PROVIDER_REQUEST_FAILED:" + response.status);
+  }
+  const answer = data?.choices?.[0]?.message?.content;
+  const text = typeof answer === "string" ? answer.trim() : Array.isArray(answer) ? answer.map(x => x?.text || "").join("\n").trim() : "";
+  if (!text) throw new Error("PROVIDER_EMPTY_RESPONSE");
+  return { text, model: config.model, provider };
+}
+
 function rateLimit(request) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const now = Date.now();
@@ -120,6 +155,10 @@ export default {
       const agent = typeof body?.agent === "string" && agentPrompts[body.agent] ? body.agent : "general";
       const openKnowledge = agent === 'educator' && !knowledge ? await fetchOpenKnowledge(message) : '';
       const referenceKnowledge = [knowledge, openKnowledge].filter(Boolean).join('\n\n');
+      const requestedProvider = ["cloudflare", "grok", "mistral"].includes(body?.provider) ? body.provider : "cloudflare";
+      if (requestedProvider !== "cloudflare" && images.length) {
+        return jsonResponse({ error: "تحليل الصور متاح حاليًا عبر محرك Cloudflare. اختر Cloudflare لهذه الرسالة." }, { status: 400 }, origin);
+      }
       const model = images.length ? "@cf/meta/llama-4-scout-17b-16e-instruct" : "@cf/zai-org/glm-4.7-flash";
       const systemPrompt = referenceKnowledge
         ? agentPrompts[agent] + '\n\nRETRIEVED REFERENCE MATERIAL (EMP knowledge library and/or Wikimedia):\n' +
@@ -129,6 +168,10 @@ export default {
           ? agentPrompts[agent] + '\n\nNo external reference excerpts were available for this question. Teach from established knowledge and do not claim that you retrieved a source.'
           : agentPrompts[agent];
       const requestMessages = [{ role: "system", content: systemPrompt }, ...history];
+      if (requestedProvider !== "cloudflare") {
+        const external = await runExternalChat(requestedProvider, requestMessages, env, agent);
+        return jsonResponse({ text: external.text, model: external.model, provider: external.provider, usage: null }, {}, origin);
+      }
       const result = await env.AI.run(model, {
         messages: requestMessages,
         max_completion_tokens: agent === "reasoner" ? 1500 : 1200,
@@ -152,6 +195,8 @@ export default {
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       console.error("EMP AI inference error", detail);
+      if (detail === "XAI_API_KEY_MISSING") return jsonResponse({ error: "مفتاح Grok غير مضبوط بعد في Cloudflare Secret باسم XAI_API_KEY." }, { status: 503 }, origin);
+      if (detail === "MISTRAL_API_KEY_MISSING") return jsonResponse({ error: "مفتاح Mistral غير مضبوط بعد في Cloudflare Secret باسم MISTRAL_API_KEY." }, { status: 503 }, origin);
       if (/daily|neurons|quota|limit/i.test(detail)) return jsonResponse({ error: "وصل EMP AI إلى الحد المجاني اليومي. جرّب مرة أخرى بعد تجديد الحد اليومي." }, { status: 429 }, origin);
       if (/license|accept|agreement/i.test(detail)) return jsonResponse({ error: "نموذج تحليل الصور يحتاج تفعيل الترخيص من لوحة Cloudflare أولًا." }, { status: 403 }, origin);
       return jsonResponse({ error: "تعذر الاتصال بمحرك EMP AI. حاول مرة أخرى بعد قليل." }, { status: 503 }, origin);
