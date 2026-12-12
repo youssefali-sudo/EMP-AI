@@ -55,12 +55,10 @@ function jsonResponse(data, init = {}, origin = "") {
 
 
 async function runExternalChat(provider, messages, env, agent) {
-  const config = provider === "grok"
-    ? { key: env.XAI_API_KEY, endpoint: "https://api.x.ai/v1/chat/completions", model: "grok-4.7" }
-    : provider === "mistral"
-      ? { key: env.MISTRAL_API_KEY, endpoint: "https://api.mistral.ai/v1/chat/completions", model: "mistral-small-latest" }
-      : { key: env.GROQ_API_KEY, endpoint: "https://api.groq.com/openai/v1/chat/completions", model: "openai/gpt-oss-120b" };
-  if (!config.key) throw new Error(provider === "grok" ? "XAI_API_KEY_MISSING" : provider === "mistral" ? "MISTRAL_API_KEY_MISSING" : "GROQ_API_KEY_MISSING");
+  const config = provider === "mistral"
+    ? { key: env.MISTRAL_API_KEY, endpoint: "https://api.mistral.ai/v1/chat/completions", model: "mistral-small-latest" }
+    : { key: env.GROQ_API_KEY, endpoint: "https://api.groq.com/openai/v1/chat/completions", model: "openai/gpt-oss-120b" };
+  if (!config.key) throw new Error(provider === "mistral" ? "MISTRAL_API_KEY_MISSING" : "GROQ_API_KEY_MISSING");
   const normalized = messages.map((item) => {
     if (Array.isArray(item.content)) {
       const text = item.content.filter((part) => part?.type === "text").map((part) => part.text || "").join("\n");
@@ -152,7 +150,7 @@ export default {
       const agent = typeof body?.agent === "string" && agentPrompts[body.agent] ? body.agent : "general";
       const openKnowledge = agent === 'educator' && !knowledge ? await fetchOpenKnowledge(message) : '';
       const referenceKnowledge = [knowledge, openKnowledge].filter(Boolean).join('\n\n');
-      const requestedProvider = ["cloudflare", "grok", "mistral", "groq"].includes(body?.provider) ? body.provider : "cloudflare";
+      const requestedProvider = ["cloudflare", "mistral", "groq"].includes(body?.provider) ? body.provider : "cloudflare";
       if (requestedProvider !== "cloudflare" && images.length) {
         return jsonResponse({ error: "تحليل الصور متاح حاليًا عبر محرك Cloudflare. اختر Cloudflare لهذه الرسالة." }, { status: 400 }, origin);
       }
@@ -193,7 +191,6 @@ export default {
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       console.error("EMP AI inference error", detail);
-      if (detail === "XAI_API_KEY_MISSING") return jsonResponse({ error: "مفتاح Grok غير مضبوط بعد في Cloudflare Secret باسم XAI_API_KEY." }, { status: 503 }, origin);
       if (detail === "MISTRAL_API_KEY_MISSING") return jsonResponse({ error: "مفتاح Mistral غير مضبوط بعد في Cloudflare Secret باسم MISTRAL_API_KEY." }, { status: 503 }, origin);
       if (detail === "GROQ_API_KEY_MISSING") return jsonResponse({ error: "مفتاح Groq غير مضبوط بعد في Cloudflare Secret باسم GROQ_API_KEY." }, { status: 503 }, origin);
       if (/daily|neurons|quota|limit/i.test(detail)) return jsonResponse({ error: "وصل EMP AI إلى الحد المجاني اليومي. جرّب مرة أخرى بعد تجديد الحد اليومي." }, { status: 429 }, origin);
