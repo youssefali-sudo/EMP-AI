@@ -111,3 +111,7 @@
 .conversation-toolbar .import-backup:hover{border-color:#bfdbfe;color:#2563eb}
 .message-actions button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:650px){.history-tools{opacity:1}.toolbar-actions{gap:5px}.conversation-toolbar button,.conversation-toolbar .import-backup{padding:6px 7px;font-size:9px}}
+
+.provider-label{font-size:9px;font-weight:800;letter-spacing:.8px;color:#94a3b8}
+.agent-bar select[aria-label="AI model provider"]{max-width:150px}
+@media(max-width:650px){.agent-bar{gap:6px;flex-wrap:wrap}.agent-bar select{max-width:45%;padding:6px 7px;font-size:10px}.provider-label{font-size:8px}}
