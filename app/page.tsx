@@ -194,8 +194,9 @@ export default function Home() {
   }, [messages, activeChatId, historyLoaded, selectedAgent, selectedProvider]);
 
   useEffect(() => {
+    if (!historyLoaded) return;
     localStorage.setItem("emp-ai-draft", prompt);
-  }, [prompt]);
+  }, [prompt, historyLoaded]);
 
   useEffect(() => {
     if (!historyLoaded) return;
