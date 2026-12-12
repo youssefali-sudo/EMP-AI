@@ -93,11 +93,11 @@ export default {
         const match = audio.match(/^data:audio[/][^;]+;base64,([A-Za-z0-9+/=]+)$/);
         const base64 = match ? match[1] : audio;
         if (!base64 || base64.length > 4_500_000 || !/^[A-Za-z0-9+/=]+$/.test(base64)) {
-          return jsonResponse({ error: "التسجيل غير صالح أو أكبر من الحد المسموح (3 MB)." }, { status: 413 });
+          return jsonResponse({ error: "التسجيل غير صالح أو أكبر من الحد المسموح (3 MB)." }, { status: 413 }, origin);
         }
         const result = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: base64, task: "transcribe" });
         const transcript = extractText(result);
-        if (!transcript) return jsonResponse({ error: "لم يتم العثور على كلام واضح في التسجيل." }, { status: 422 });
+        if (!transcript) return jsonResponse({ error: "لم يتم العثور على كلام واضح في التسجيل." }, { status: 422 }, origin);
         return jsonResponse({ text: transcript, model: "@cf/openai/whisper-large-v3-turbo" }, {}, origin);
       }
 
@@ -145,14 +145,14 @@ export default {
         const checked = extractText(reviewed);
         if (checked) text = checked;
       }
-      if (!text) return jsonResponse({ error: "The AI model returned an empty response. Please try again." }, { status: 502 });
+      if (!text) return jsonResponse({ error: "The AI model returned an empty response. Please try again." }, { status: 502 }, origin);
       return jsonResponse({ text, model, provider: "cloudflare-workers-ai", usage: result?.usage || null }, {}, origin);
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       console.error("EMP AI inference error", detail);
-      if (/daily|neurons|quota|limit/i.test(detail)) return jsonResponse({ error: "وصل EMP AI إلى الحد المجاني اليومي. جرّب مرة أخرى بعد تجديد الحد اليومي." }, { status: 429 });
-      if (/license|accept|agreement/i.test(detail)) return jsonResponse({ error: "نموذج تحليل الصور يحتاج تفعيل الترخيص من لوحة Cloudflare أولًا." }, { status: 403 });
-      return jsonResponse({ error: "تعذر الاتصال بمحرك EMP AI. حاول مرة أخرى بعد قليل." }, { status: 503 });
+      if (/daily|neurons|quota|limit/i.test(detail)) return jsonResponse({ error: "وصل EMP AI إلى الحد المجاني اليومي. جرّب مرة أخرى بعد تجديد الحد اليومي." }, { status: 429 }, origin);
+      if (/license|accept|agreement/i.test(detail)) return jsonResponse({ error: "نموذج تحليل الصور يحتاج تفعيل الترخيص من لوحة Cloudflare أولًا." }, { status: 403 }, origin);
+      return jsonResponse({ error: "تعذر الاتصال بمحرك EMP AI. حاول مرة أخرى بعد قليل." }, { status: 503 }, origin);
     }
   }
 };
