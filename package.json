@@ -18,7 +18,8 @@
     "@capacitor/core": "^7.4.3",
     "@supabase/supabase-js": "^2.57.0",
     "@capacitor/app": "^7.0.1",
-    "@capacitor/browser": "^7.0.1"
+    "@capacitor/browser": "^7.0.1",
+    "@capacitor/local-notifications": "^7.0.1"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
@@ -26,6 +27,7 @@
     "@types/react-dom": "^19.0.4",
     "typescript": "^5.8.2",
     "wrangler": "4.171.1",
-    "@capacitor/cli": "^7.4.3"
+    "@capacitor/cli": "^7.4.3",
+    "esbuild": "^0.25.0"
   }
 }
