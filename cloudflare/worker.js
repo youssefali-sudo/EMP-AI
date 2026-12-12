@@ -41,7 +41,7 @@ async function fetchOpenKnowledge(query) {
 }
 function allowedOrigin(request) {
   const origin = request.headers.get("Origin") || "";
-  return ["https://emp-ai-eight.vercel.app", "http://localhost", "https://localhost", "capacitor://localhost", "ionic://localhost", "null"].includes(origin) ? origin : "";
+  return ["https://emp-ai-eight.vercel.app", "http://localhost", "https://localhost", "capacitor://localhost", "ionic://localhost"].includes(origin) ? origin : "";
 }
 function jsonResponse(data, init = {}, origin = "") {
   const headers = new Headers(init.headers || {});
@@ -112,7 +112,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = allowedOrigin(request);
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": origin || "null", "Access-Control-Allow-Methods": "POST, GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Max-Age": "86400", "Vary": "Origin" } });
+    if (request.method === "OPTIONS") {
+      if (!origin) return new Response(null, { status: 403, headers: { "Vary": "Origin" } });
+      return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST, GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Max-Age": "86400", "Vary": "Origin" } });
+    }
     if (url.pathname === "/health" && request.method === "GET") {
       return jsonResponse({ ok: true, provider: "cloudflare-workers-ai", textModel: "@cf/zai-org/glm-4.7-flash", visionModel: "@cf/meta/llama-4-scout-17b-16e-instruct", transcriptionModel: "@cf/openai/whisper-large-v3-turbo", capabilities: ["chat", "image-analysis", "video-frame-analysis", "audio-transcription", "text-files", "deep-reasoning-review", "educational-knowledge-context"] }, {}, origin);
     }
