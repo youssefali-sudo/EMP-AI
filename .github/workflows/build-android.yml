@@ -16,6 +16,7 @@ on:
   push:
     branches: [main, feat/emp-ai-standalone-android]
     paths:
+      - "app/**"
       - "app/icon.svg"
       - "mobile-shell/**"
       - "capacitor.config.ts"
