@@ -1,4 +1,7 @@
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const ENGINE_FALLBACK = "https://emp-ai-engine.youssefali2010.workers.dev";
 
 const agents = {
   general: "You are EMP AI, a helpful and accurate general assistant.",
@@ -12,17 +15,39 @@ const agents = {
 } as const;
 
 type AgentId = keyof typeof agents;
+type ProviderId = "cloudflare" | "mistral" | "ollama";
+
+export async function GET() {
+  return Response.json({
+    ok: true,
+    service: "EMP AI chat gateway",
+    engineConfigured: Boolean(process.env.EMP_AI_ENGINE_URL || ENGINE_FALLBACK)
+  });
+}
 
 export async function POST(request: Request) {
-  let body: { message?: unknown; messages?: unknown; agent?: unknown; images?: unknown; fileText?: unknown; knowledge?: unknown; provider?: unknown };
-  try { body = await request.json() as typeof body; }
-  catch { return Response.json({ error: "Invalid request body." }, { status: 400 }); }
+  let body: {
+    message?: unknown;
+    messages?: unknown;
+    agent?: unknown;
+    images?: unknown;
+    fileText?: unknown;
+    knowledge?: unknown;
+    provider?: unknown;
+  };
+
+  try {
+    body = await request.json() as typeof body;
+  } catch {
+    return Response.json({ error: "صيغة الطلب غير صحيحة. حاول إرسال الرسالة مرة أخرى." }, { status: 400 });
+  }
 
   const message = typeof body.message === "string" ? body.message.trim() : "";
-  if (!message) return Response.json({ error: "Write a message first." }, { status: 400 });
-  if (message.length > 12000) return Response.json({ error: "Message is too long." }, { status: 413 });
+  if (!message) return Response.json({ error: "اكتب رسالة أولًا." }, { status: 400 });
+  if (message.length > 12000) return Response.json({ error: "الرسالة طويلة جدًا." }, { status: 413 });
 
   const agent = typeof body.agent === "string" && body.agent in agents ? body.agent as AgentId : "general";
+  const provider: ProviderId = body.provider === "mistral" || body.provider === "ollama" ? body.provider : "cloudflare";
   const history = Array.isArray(body.messages)
     ? body.messages.slice(-20).filter((item): item is { role: "user" | "assistant"; content: string } =>
         !!item && typeof item === "object" &&
@@ -30,26 +55,62 @@ export async function POST(request: Request) {
         typeof (item as { content?: unknown }).content === "string"
       ).map((item) => ({ role: item.role, content: item.content.slice(0, 12000) }))
     : [];
-  const images = Array.isArray(body.images) ? body.images.filter((item): item is string => typeof item === "string" && item.startsWith("data:image/")).slice(0, 4) : [];
+  const images = Array.isArray(body.images)
+    ? body.images.filter((item): item is string => typeof item === "string" && item.startsWith("data:image/")).slice(0, 4)
+    : [];
   const fileText = typeof body.fileText === "string" ? body.fileText.slice(0, 18000) : "";
-  const engineUrl = process.env.EMP_AI_ENGINE_URL;
-  if (!engineUrl) return Response.json({ error: "EMP AI free engine is not configured." }, { status: 503 });
+  const knowledge = typeof body.knowledge === "string" ? body.knowledge.slice(0, 14000) : "";
+
+  const configuredUrl = process.env.EMP_AI_ENGINE_URL?.trim();
+  const engineUrl = (configuredUrl || ENGINE_FALLBACK).replace(/\/+$/, "");
+  const chatUrl = engineUrl.endsWith("/api/chat") ? engineUrl : engineUrl + "/api/chat";
 
   try {
-    const normalizedEngineUrl = engineUrl.replace(/\/+$/, "");
-    const chatUrl = normalizedEngineUrl.endsWith("/api/chat") ? normalizedEngineUrl : normalizedEngineUrl + "/api/chat";
     const upstream = await fetch(chatUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Origin": "https://emp-ai-eight.vercel.app" },
-      body: JSON.stringify({ message, messages: history, agent, provider: ["cloudflare", "mistral", "ollama"].includes(String(body.provider)) ? body.provider : "cloudflare", images, fileText, knowledge: typeof body.knowledge === "string" ? body.knowledge.slice(0, 14000) : "" }),
+      headers: {
+        "Content-Type": "application/json",
+        "Origin": "https://emp-ai-eight.vercel.app"
+      },
+      body: JSON.stringify({ message, messages: history, agent, provider, images, fileText, knowledge }),
       cache: "no-store",
-      signal: AbortSignal.timeout(55000)
+      signal: AbortSignal.timeout(95000)
     });
-    const data = await upstream.json() as { text?: string; error?: string; model?: string; provider?: string };
-    if (!upstream.ok) return Response.json({ error: data.error || "The free AI engine could not complete this request." }, { status: upstream.status });
-    if (typeof data.text !== "string" || !data.text.trim()) return Response.json({ error: "The AI engine returned an empty response." }, { status: 502 });
-    return Response.json({ text: data.text, model: data.model || "unknown", provider: data.provider || "cloudflare-workers-ai", agent });
-  } catch {
-    return Response.json({ error: "EMP AI could not reach its free AI engine. Try again shortly." }, { status: 503 });
+
+    const raw = await upstream.text();
+    let data: { text?: string; error?: string; model?: string; provider?: string } = {};
+    try { data = JSON.parse(raw) as typeof data; }
+    catch {
+      console.error("EMP AI engine returned non-JSON", upstream.status, raw.slice(0, 500));
+      return Response.json({ error: "محرك EMP AI أرسل استجابة غير مفهومة. حاول مرة أخرى." }, { status: 502 });
+    }
+
+    if (!upstream.ok) {
+      console.error("EMP AI engine request failed", upstream.status, data.error || "Unknown engine error");
+      return Response.json({
+        error: data.error || `فشل محرك الذكاء الاصطناعي (HTTP ${upstream.status}).`,
+        engineStatus: upstream.status
+      }, { status: upstream.status });
+    }
+
+    if (typeof data.text !== "string" || !data.text.trim()) {
+      return Response.json({ error: "وصل رد فارغ من نموذج الذكاء الاصطناعي. جرّب مرة أخرى." }, { status: 502 });
+    }
+
+    return Response.json({
+      text: data.text,
+      model: data.model || "EMP AI",
+      provider: data.provider || provider,
+      agent
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error("EMP AI gateway connection error", detail);
+    const timedOut = detail.toLowerCase().includes("timeout");
+    return Response.json({
+      error: timedOut
+        ? "استغرق رد محرك EMP AI وقتًا أطول من المتوقع. جرّب مرة أخرى."
+        : "تعذر على خادم EMP AI الوصول إلى محرك الذكاء الاصطناعي. تحقق من اتصال المحرك وحاول مجددًا."
+    }, { status: 503 });
   }
 }
