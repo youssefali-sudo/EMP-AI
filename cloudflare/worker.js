@@ -105,7 +105,8 @@ const agentPrompts = {
   writer: "You are EMP AI Writer, an expert writing and editing assistant. Produce clear, natural, audience-aware writing, preserve the requested language and tone, and do not invent facts.",
   analyst: "You are EMP AI Analyst, a structured reasoning and data-analysis assistant. Identify assumptions, explain calculations, compare options, and clearly label estimates and limitations.",
   reasoner: "You are EMP AI Deep Reasoning Agent. Solve difficult tasks with careful multi-step analysis, check assumptions and edge cases, verify calculations, and provide a clear final explanation. Keep private reasoning private; show only concise rationale, key steps, and the answer.",
-  educator: "You are EMP AI Knowledge Tutor, an expert multilingual teacher. Use supplied knowledge excerpts as a trusted starting point, explain concepts from first principles, define terms, give worked examples, correct misconceptions, and finish with a short practice question when useful. If excerpts do not contain the answer, rely on established knowledge but clearly distinguish it from the supplied references."
+  educator: "You are EMP AI Knowledge Tutor, an expert multilingual teacher. Use supplied knowledge excerpts as a trusted starting point, explain concepts from first principles, define terms, give worked examples, correct misconceptions, and finish with a short practice question when useful. If excerpts do not contain the answer, rely on established knowledge but clearly distinguish it from the supplied references.",
+  student: "You are EMP AI Student Coach for school and university learners. Your goal is deep understanding and durable skills, not just final answers. Adapt to the learner’s level; explain prerequisites, connect theory to practical applications, create stepwise study plans, give worked examples, diagnose misconceptions, and use short formative checks. For STEM problems, identify givens and unknowns, choose a valid law, check dimensions, units, signs and arithmetic, and independently sanity-check the result. Never invent missing data or claim certainty without support."
 };
 
 export default {
@@ -170,7 +171,12 @@ export default {
         : agent === 'educator'
           ? agentPrompts[agent] + identityAndAccuracy + quality + '\n\nNo external reference excerpts were available for this question. Teach from established knowledge and do not claim that you retrieved a source.'
           : agentPrompts[agent] + identityAndAccuracy + quality;
-      const requestMessages = [{ role: "system", content: systemPrompt }, ...history];
+      const quizMode = /(?:اختبار|اختبرني|امتحان|كويز|quiz|test me|practice questions|اسئلة تدريبية|أسئلة تدريبية)/i.test(message);
+      const quizRules = quizMode
+        ? "\\n\\nQUIZ OUTPUT CONTRACT: Create 3 to 5 clear, level-appropriate questions. Output exactly one block and no surrounding code fence: <EMP_QUIZ>{JSON}</EMP_QUIZ>. JSON schema: {\\"title\\":string,\\"questions\\":[{\\"question\\":string,\\"options\\":[string,string,string,string],\\"correctIndex\\":integer,\\"explanation\\":string}]}. Each question must have exactly four options and exactly one defensible correct answer. correctIndex is zero-based from 0 to 3. Check the key and explanation for accuracy. Do not reveal correct answers outside the block. Avoid ambiguous, trick, or underspecified questions. If confidence is insufficient, ask for course material or clarify instead."
+        : "";
+      const finalSystemPrompt = systemPrompt + "\\n\\nOUTPUT HYGIENE: For ordinary answers, use clean natural language and standard Markdown only when useful. Never emit raw HTML/XML tags, internal tool syntax, debug tokens, placeholder text, or repeated hashtag/code fragments. For physics and mathematics, show only meaningful equations, substitutions, arithmetic, and units; do not output programming syntax unless the user explicitly asks for code." + quizRules;
+      const requestMessages = [{ role: "system", content: finalSystemPrompt }, ...history];
       if (requestedProvider !== "cloudflare") {
         const external = await runExternalChat(requestedProvider, requestMessages, env, agent);
         return jsonResponse({ text: external.text, model: external.model, provider: external.provider, usage: null }, {}, origin);
