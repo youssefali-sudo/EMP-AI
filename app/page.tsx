@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "../lib/supabase";
 import { Capacitor } from "@capacitor/core";
+import { parseDocumentFile } from "../lib/document-parser";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type LibraryItem = { id: string; name: string; path: string; mime_type: string; size: number; created_at: string };
@@ -464,12 +465,12 @@ export default function Home() {
       } else if (file.type.startsWith("video/")) {
         const frames = await extractVideoFrames(file);
         setPendingAttachment({ name: file.name, images: frames, fileText: "The user attached a video. Analyze the sampled frames in chronological order and explain that the analysis is based on sampled frames, not every moment of the video." });
-      } else if (/^(text\/|application\/(json|xml))/.test(file.type) || /\.(txt|md|csv|json|html|xml)$/i.test(file.name)) {
-        const text = await file.text();
-        if (text.length > 18000) throw new Error("الملف النصي أكبر من الحد المسموح للتحليل.");
+      } else if (/\.(pdf|docx|xlsx|xls|csv|txt|md|json|html|xml)$/i.test(file.name) || /^(text\/|application\/(json|xml))/.test(file.type)) {
+        const text = await parseDocumentFile(file);
+        if (text.length > 18000) throw new Error("الملف كبير جدًا للتحليل في رسالة واحدة. قسّم المستند إلى أجزاء أصغر.");
         setPendingAttachment({ name: file.name, images: [], fileText: text });
       } else {
-        throw new Error("نوع الملف غير مدعوم للتحليل المباشر بعد. يمكنك حفظه في المكتبة.");
+        throw new Error("الصيغ المدعومة: PDF وDOCX وXLSX وXLS وCSV وTXT وMD وJSON وHTML وXML.");
       }
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تجهيز المرفق."); }
     finally { setMediaBusy(false); }
