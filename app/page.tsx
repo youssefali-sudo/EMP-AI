@@ -2,13 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "../lib/supabase";
+import InteractiveQuiz from "./components/interactive-quiz";
 import { Capacitor } from "@capacitor/core";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type LibraryItem = { id: string; name: string; path: string; mime_type: string; size: number; created_at: string };
 type ProjectItem = { id: string; name: string; description: string; created_at: string };
 type PendingAttachment = { name: string; images: string[]; fileText: string };
-type AgentId = "general" | "developer" | "researcher" | "tutor" | "writer" | "analyst" | "reasoner" | "educator";
+type AgentId = "general" | "developer" | "researcher" | "tutor" | "writer" | "analyst" | "reasoner" | "educator" | "student";
 type ProviderId = "cloudflare" | "mistral" | "ollama";
 type ChatSession = { id: string; title: string; messages: ChatMessage[]; updatedAt: number; agent?: AgentId; provider?: ProviderId; pinned?: boolean; titleEdited?: boolean };
 const agents: { id: AgentId; icon: string; en: string; ar: string; desc: string }[] = [
@@ -19,7 +20,8 @@ const agents: { id: AgentId; icon: string; en: string; ar: string; desc: string 
   { id: "writer", icon: "✎", en: "Writer", ar: "كاتب ومحرر", desc: "Write and improve content" },
   { id: "analyst", icon: "◫", en: "Analyst", ar: "محلل", desc: "Reasoning and data analysis" },
   { id: "reasoner", icon: "✧", en: "Deep Reasoning Agent", ar: "وكيل التفكير العميق", desc: "Plan, solve, verify, and refine" },
-  { id: "educator", icon: "🎓", en: "Knowledge Tutor", ar: "المعلم المعرفي", desc: "Teach from a searchable learning library" }
+  { id: "educator", icon: "🎓", en: "Knowledge Tutor", ar: "المعلم المعرفي", desc: "Teach from a searchable learning library" },
+  { id: "student", icon: "📚", en: "Student Coach", ar: "مدرب الطالب", desc: "University and school learning, practice, and revision" }
 ];
 import { ArrowUp, Sparkles, Paperclip, Image as ImageIcon, Mic, Plus, Menu, MessageSquare, Compass, Code2, FileText, ChevronDown, Globe2, Zap, ShieldCheck, Layers3, X, User, Bot, LogOut, LockKeyhole, Search, Copy, Download, RotateCcw, FolderPlus, FileVideo, Music, ExternalLink, Trash2, Volume2, Pin, Pencil, Upload } from "lucide-react";
 
@@ -673,7 +675,7 @@ export default function Home() {
           </div>}
           {started&&<div className="conversation" aria-live="polite">
             <div className="conversation-toolbar"><span>{messages.length} messages</span><div className="toolbar-actions"><button onClick={exportConversation} disabled={!messages.length}><Download size={14}/> Export chat</button><button onClick={exportAllChats} disabled={!conversations.length}><Download size={14}/> Backup all</button><label className="import-backup"><Upload size={14}/> Import<input type="file" accept=".json,application/json" hidden onChange={e=>{importAllChats(e.target.files?.[0]);e.currentTarget.value="";}}/></label></div></div>
-            {messages.map((message,index) => message.role === "user" ? <div className="user-message" key={`user-${index}`}><span className="message-avatar"><User size={16}/></span><div><b>{locale.you}</b><p>{message.content}</p></div></div> : <div className="assistant-message" key={`assistant-${index}`}><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="answer-text">{message.content}</div><div className="message-actions"><button onClick={()=>copyMessage(message.content,index)}><Copy size={13}/> {copiedIndex===index?"Copied":"Copy"}</button><button onClick={()=>speakMessage(message.content)}><Volume2 size={13}/> Listen</button>{index===messages.length-1&&<button onClick={()=>regenerateAnswer(index)} disabled={busy}><RotateCcw size={13}/> Regenerate</button>}</div></div></div>)}
+            {messages.map((message,index) => message.role === "user" ? <div className="user-message" key={`user-${index}`}><span className="message-avatar"><User size={16}/></span><div><b>{locale.you}</b><p>{message.content}</p></div></div> : <div className="assistant-message" key={`assistant-${index}`}><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="answer-text"><InteractiveQuiz content={message.content} /></div><div className="message-actions"><button onClick={()=>copyMessage(message.content,index)}><Copy size={13}/> {copiedIndex===index?"Copied":"Copy"}</button><button onClick={()=>speakMessage(message.content)}><Volume2 size={13}/> Listen</button>{index===messages.length-1&&<button onClick={()=>regenerateAnswer(index)} disabled={busy}><RotateCcw size={13}/> Regenerate</button>}</div></div></div>)}
             {busy&&<div className="assistant-message"><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="loading-note"><span className="spinner"/> {locale.thinking}</div></div></div>}
             {error&&<div className="assistant-message"><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="error-note">{error}<button className="retry-button" onClick={()=>send(messages.filter(m=>m.role==="user").at(-1)?.content || "",true)} disabled={busy}><RotateCcw size={12}/> Retry</button></div></div></div>}
           </div>}
