@@ -14,7 +14,7 @@ on:
         default: false
         type: boolean
   push:
-    branches: [main, feat/emp-ai-standalone-android]
+    branches: [main, feat/emp-ai-standalone-android, feat/document-understanding-v1]
     paths:
       - "app/**"
       - "app/icon.svg"

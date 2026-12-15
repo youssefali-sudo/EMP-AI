@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "../lib/supabase";
 import { Capacitor } from "@capacitor/core";
+import { parseDocumentFile } from "../lib/document-parser";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type LibraryItem = { id: string; name: string; path: string; mime_type: string; size: number; created_at: string };
@@ -464,12 +465,12 @@ export default function Home() {
       } else if (file.type.startsWith("video/")) {
         const frames = await extractVideoFrames(file);
         setPendingAttachment({ name: file.name, images: frames, fileText: "The user attached a video. Analyze the sampled frames in chronological order and explain that the analysis is based on sampled frames, not every moment of the video." });
-      } else if (/^(text\/|application\/(json|xml))/.test(file.type) || /\.(txt|md|csv|json|html|xml)$/i.test(file.name)) {
-        const text = await file.text();
-        if (text.length > 18000) throw new Error("الملف النصي أكبر من الحد المسموح للتحليل.");
+      } else if (/\.(pdf|docx|xlsx|xls|csv|txt|md|json|html|xml)$/i.test(file.name) || /^(text\/|application\/(json|xml))/.test(file.type)) {
+        const text = await parseDocumentFile(file);
+        if (text.length > 18000) throw new Error("الملف كبير جدًا للتحليل في رسالة واحدة. قسّم المستند إلى أجزاء أصغر.");
         setPendingAttachment({ name: file.name, images: [], fileText: text });
       } else {
-        throw new Error("نوع الملف غير مدعوم للتحليل المباشر بعد. يمكنك حفظه في المكتبة.");
+        throw new Error("الصيغ المدعومة: PDF وDOCX وXLSX وXLS وCSV وTXT وMD وJSON وHTML وXML.");
       }
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تجهيز المرفق."); }
     finally { setMediaBusy(false); }
@@ -679,7 +680,7 @@ export default function Home() {
           </div>}
           <div className="composer-wrap">
             <div className="agent-bar"><span><Bot size={15}/> {activeLanguage==="ar"?"اختر الوكيل":"AI AGENT"}</span><select value={selectedAgent} onChange={e=>setSelectedAgent(e.target.value as AgentId)}>{agents.map(agent=><option key={agent.id} value={agent.id}>{agent.icon} {activeLanguage==="ar"?agent.ar:agent.en}</option>)}</select><span className="provider-label">{activeLanguage==="ar"?"المحرك":"ENGINE"}</span><select value={selectedProvider} onChange={e=>setSelectedProvider(e.target.value as ProviderId)} aria-label="AI model provider"><option value="cloudflare">EMP Core</option><option value="mistral">Mistral</option><option value="ollama">Ollama Cloud</option></select><small>{agents.find(a=>a.id===selectedAgent)?.desc}</small></div>
-            <div className="composer"><input ref={fileInputRef} type="file" hidden accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml" onChange={e=>{handleChatFile(e.target.files?.[0]);e.currentTarget.value="";}}/><input ref={audioInputRef} type="file" hidden accept="audio/*" onChange={e=>{handleAudioFile(e.target.files?.[0]);e.currentTarget.value="";}}/>{pendingAttachment&&<div className="pending-attachment"><span>{pendingAttachment.name}</span><button onClick={()=>setPendingAttachment(null)} aria-label="Remove attachment"><X size={14}/></button></div>}{mediaBusy&&<div className="pending-attachment">جارٍ تجهيز المرفق…</div>}<textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={locale.placeholder} rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach image, video, or text file" onClick={()=>fileInputRef.current?.click()}><Paperclip size={17}/><span>{locale.attach}</span></button><button title="Choose an image" onClick={()=>fileInputRef.current?.click()}><ImageIcon size={17}/><span>{locale.image}</span></button><button title="Transcribe audio" onClick={()=>audioInputRef.current?.click()}><Mic size={17}/><span>{locale.voice}</span></button></div><button className="send" onClick={()=>send()} disabled={(!prompt.trim()&&!pendingAttachment)||busy||mediaBusy} aria-label="Send message">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
+            <div className="composer"><input ref={fileInputRef} type="file" hidden accept="image/*,video/*,.pdf,.docx,.xlsx,.xls,.csv,.txt,.md,.json,.html,.xml" onChange={e=>{handleChatFile(e.target.files?.[0]);e.currentTarget.value="";}}/><input ref={audioInputRef} type="file" hidden accept="audio/*" onChange={e=>{handleAudioFile(e.target.files?.[0]);e.currentTarget.value="";}}/>{pendingAttachment&&<div className="pending-attachment"><span>{pendingAttachment.name}</span><button onClick={()=>setPendingAttachment(null)} aria-label="Remove attachment"><X size={14}/></button></div>}{mediaBusy&&<div className="pending-attachment">جارٍ تجهيز المرفق…</div>}<textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={locale.placeholder} rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach image, video, or text file" onClick={()=>fileInputRef.current?.click()}><Paperclip size={17}/><span>{locale.attach}</span></button><button title="Choose an image" onClick={()=>fileInputRef.current?.click()}><ImageIcon size={17}/><span>{locale.image}</span></button><button title="Transcribe audio" onClick={()=>audioInputRef.current?.click()}><Mic size={17}/><span>{locale.voice}</span></button></div><button className="send" onClick={()=>send()} disabled={(!prompt.trim()&&!pendingAttachment)||busy||mediaBusy} aria-label="Send message">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
             <div className="composer-foot"><span><ShieldCheck size={13}/> {locale.pace}</span><span>{locale.enter}</span></div>
           </div>
           {!started&&<><div className="suggestion-heading">{locale.start} <span/></div><div className="suggestions">{suggestions.map((s,i)=><button className="suggestion" key={s.title} onClick={()=>send(["Help me understand a document and extract its key ideas.","Analyze an image and explain what it shows.","Help me build a small software project step by step.","Research an interesting topic and compare different perspectives."][i])}><span className="suggestion-icon">{s.icon}</span><span><b>{s.title}</b><small>{s.desc}</small></span><ArrowUp size={15} className="suggestion-arrow"/></button>)}</div><div className="capabilities"><span><Sparkles size={14}/> Thoughtful by design</span><i/><span><Layers3 size={14}/> Multimodal workspace</span><i/><span><Zap size={14}/> Built to move ideas forward</span></div></>}
