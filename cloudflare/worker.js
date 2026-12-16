@@ -86,6 +86,11 @@ async function runExternalChat(provider, messages, env, agent) {
   return { text, model: config.model, provider };
 }
 
+function isStemQuestion(text) {
+  const value = String(text || "");
+  return /(?:\\b(?:math|mathematics|physics|chemistry|algebra|calculus|geometry|equation|formula|frequency|wavelength|wave speed|harmonic|tension|spring constant|hooke|velocity|acceleration|force|mass|density|current|voltage|resistance|mole|molar|stoichiometry|derivative|integral)\\b|[=±×÷√∑∫]|\\b(?:sin|cos|tan|log|ln)\\s*\\(|(?:احسب|أوجد|اوجد|حل المسألة|مسألة|فيزياء|كيمياء|رياضيات|تردد|طول موجي|سرعة الموجة|التوافقية|التوافقيات|العقد|البطون|الزنبرك|النابض|قانون هوك|القوة|الكتلة|العجلة|التسارع|المقاومة|الجهد|التيار|المولات|المشتقة|التكامل|معادلة|قانون|وحدات القياس)/i.test(value);
+}
+
 function rateLimit(request) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const now = Date.now();
@@ -161,7 +166,7 @@ export default {
         return jsonResponse({ error: "تحليل الصور متاح عبر EMP Core أو Ollama Cloud. اختر أحدهما لهذه الرسالة." }, { status: 400 }, origin);
       }
       const model = images.length ? "@cf/meta/llama-4-scout-17b-16e-instruct" : "@cf/zai-org/glm-4.7-flash";
-      const identityAndAccuracy = "\n\nIDENTITY: You are EMP AI, developed by AI engineer يوسف علي. If asked who created, programmed, or developed you, answer in Arabic: \"أنا EMP AI، وطوّرني مهندس الذكاء الاصطناعي يوسف علي.\" Do not invent other creators.\nSCIENTIFIC ACCURACY: For mathematics, physics, chemistry, and numerical problems, identify givens and unknowns, select a valid formula, check units and conversions, substitute carefully, calculate and independently verify the result. Never fabricate physical quantities, constants, or missing givens. If information is missing or an image is unclear, ask a focused clarification. Show the formula, substitutions, result, and unit; distinguish assumptions from provided data.";
+      const identityAndAccuracy = "\\n\\nIDENTITY: You are EMP AI, developed by AI engineer يوسف علي. If asked who created, programmed, or developed you, answer in Arabic: \\"أنا EMP AI، وطوّرني مهندس الذكاء الاصطناعي يوسف علي.\\" Do not invent other creators.\\nSCIENTIFIC ACCURACY: For mathematics, physics, chemistry, and numerical problems, identify givens and unknowns, select a formula that matches the exact physical system and its boundary conditions, check units and conversions, substitute carefully, calculate, and independently verify. Never fabricate physical quantities, constants, or missing givens. Do not assume a string, pipe, air column, spring, or other oscillator model unless the question states or clearly establishes it. Do not apply a string's harmonic formula to a spring. For a string fixed at both ends, allowed harmonics require a positive integer n; if f/f1 is not a positive integer, explicitly state that the supplied values are inconsistent with that model and do not round, relabel, or force the result into a harmonic. Node/antinode counts may be given only after the mode and boundary conditions are established. Hooke's law F=-kx alone does not determine a spring's natural frequency; the relevant mass and spring constant are needed for an ideal mass-spring oscillator. If information is missing, conflicting, or an image is unclear, say exactly what is missing and ask one focused clarification. Show formula, substitution, result, units, and a sanity check; distinguish assumptions from provided data.";
       const quality = "\n\nEMP RESPONSE STANDARD: Answer directly first, then organize complex explanations with useful headings and concise steps. Match the user's language and requested depth. For coding tasks, provide complete runnable code when practical, identify exact file locations and dependencies, handle errors and security, and never claim code was executed unless a test actually ran. For complex tasks, break work into verifiable stages and state completed versus remaining work. For factual questions, distinguish established facts, assumptions, and uncertainty; never invent citations, sources, measurements, APIs, or capabilities. For math and science, show the governing relation, substitutions, units, and a sanity check. Avoid generic filler and repetition.";
       const systemPrompt = referenceKnowledge
         ? agentPrompts[agent] + identityAndAccuracy + quality + '\n\nRETRIEVED REFERENCE MATERIAL (EMP knowledge library and/or Wikimedia):\n' +
@@ -181,14 +186,15 @@ export default {
         temperature: agent === "reasoner" ? 0.35 : 0.5
       });
       let text = extractText(result);
-      if (agent === "reasoner" && text && !images.length) {
+      const needsAccuracyReview = (agent === "reasoner" || isStemQuestion(message + "\\n" + fileText)) && !images.length;
+      if (needsAccuracyReview && text) {
         const reviewed = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
           messages: [
-            { role: "system", content: "You are EMP AI's independent answer reviewer. Check the proposed answer for factual errors, unsupported claims, calculation mistakes, missing constraints, and unclear wording. Return the corrected final answer only. Do not reveal hidden reasoning or mention this review process." },
-            { role: "user", content: "User request:\n" + message + "\n\nDraft answer to verify:\n" + text }
+            { role: "system", content: "You are EMP AI's strict independent STEM and answer verifier. Re-solve the user's problem from the stated givens rather than trusting the draft. Check whether the selected equation actually applies to the physical system and its boundary conditions; verify every arithmetic step, unit, conversion, and conclusion. For a string fixed at both ends, harmonics require a positive integer n. If f/f1 is non-integer, do not round it or invent a harmonic number; state that the givens do not describe an allowed harmonic under that model and explain what must be clarified. Never infer node/antinode counts without a valid mode and boundary conditions. Hooke's law alone does not establish a spring's natural frequency. Do not invent missing data or silently change the question. If the draft is already correct, preserve it; otherwise return a fully corrected student-facing answer in the user's language. Return only the final answer, with no mention of verification or hidden reasoning." },
+            { role: "user", content: "Original user request:\\n" + message + (fileText ? "\\n\\nExtracted file content:\\n" + fileText : "") + "\\n\\nDraft answer to independently check:\\n" + text }
           ],
-          max_completion_tokens: 1500,
-          temperature: 0.2
+          max_completion_tokens: 1800,
+          temperature: 0.1
         });
         const checked = extractText(reviewed);
         if (checked) text = checked;
