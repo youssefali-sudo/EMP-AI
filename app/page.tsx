@@ -69,6 +69,7 @@ export default function Home() {
   const [mediaBusy,setMediaBusy] = useState(false);
   const [appUpdate, setAppUpdate] = useState<{ version: string; notes: string; url: string } | null>(null);
   const [updateChecking, setUpdateChecking] = useState(false);
+  const [showBoot, setShowBoot] = useState(true);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -118,6 +119,11 @@ export default function Home() {
     };
   }, []);
 
+  useEffect(() => {
+    const bootTimer = window.setTimeout(() => setShowBoot(false), 2800);
+    return () => window.clearTimeout(bootTimer);
+  }, []);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
 
@@ -136,7 +142,7 @@ export default function Home() {
             title: typeof chat.title === "string" ? chat.title : "New conversation",
             updatedAt: typeof chat.updatedAt === "number" ? chat.updatedAt : Date.now(),
             agent: (chat.agent || "general") as AgentId,
-            provider: (["cloudflare","mistral","ollama"].includes(chat.provider) ? chat.provider : "cloudflare") as ProviderId,
+            provider: "cloudflare" as ProviderId,
             pinned: !!chat.pinned,
             titleEdited: !!chat.titleEdited,
             messages: chat.messages.filter((item: unknown): item is ChatMessage => !!item && typeof item === "object" && (((item as ChatMessage).role === "user") || ((item as ChatMessage).role === "assistant")) && typeof (item as ChatMessage).content === "string")
@@ -181,7 +187,7 @@ export default function Home() {
       const firstUserMessage = messages.find((message) => message.role === "user")?.content;
       const updated: ChatSession = {
         id: activeChatId,
-        provider: selectedProvider,
+        provider: "cloudflare",
         title: existing?.titleEdited ? existing.title : firstUserMessage ? firstUserMessage.slice(0, 42) + (firstUserMessage.length > 42 ? "…" : "") : "New conversation",
         messages,
         updatedAt: Date.now(),
@@ -256,7 +262,7 @@ export default function Home() {
         setActiveChatId(active.id);
         setMessages(active.messages);
         setSelectedAgent(active.agent || "general");
-        setSelectedProvider(active.provider || "cloudflare");
+        setSelectedProvider("cloudflare");
         setStarted(active.messages.length > 0);
       }
       setCloudReady(true);
@@ -643,6 +649,7 @@ export default function Home() {
   }
 
   return <main className="shell" lang={activeLanguage} dir={rtl ? "rtl" : "ltr"}>
+    {showBoot && <div className="boot-screen" role="status" aria-live="polite"><div className="boot-grid"/><div className="boot-content"><div className="boot-emblem"><div className="boot-orbit orbit-a"/><div className="boot-orbit orbit-b"/><div className="boot-bot"><span className="bot-antenna"/><span className="bot-eye eye-left"/><span className="bot-eye eye-right"/><span className="bot-mouth"/></div></div><div className="boot-kicker">NEXT-GEN INTELLIGENCE</div><div className="boot-title">EMP <span>AI</span></div><div className="boot-message">جاري تجهيز موقع EMP AI</div><div className="boot-subtitle">نجهّز لك مساحة أذكى للإبداع والإنجاز</div><div className="boot-progress"><i/></div><div className="boot-status"><span/> INITIALIZING CORE SYSTEMS</div></div><div className="boot-corner boot-left">EMP / CORE 01</div><div className="boot-corner boot-right">INTELLIGENCE IN MOTION</div></div>}
     {appUpdate && <div style={{position:"fixed",zIndex:1000,top:12,left:"50%",transform:"translateX(-50%)",width:"min(92vw,620px)",background:"#071b49",color:"#fff",border:"1px solid #4d75c8",borderRadius:16,padding:"14px 16px",boxShadow:"0 12px 40px #071b4960",display:"flex",gap:12,alignItems:"center",justifyContent:"space-between"}}>
       <div style={{minWidth:0}}><b>تحديث جديد من EMP AI · v{appUpdate.version}</b><div style={{fontSize:13,opacity:.85,marginTop:4}}>{appUpdate.notes}</div></div>
       <button onClick={openAppUpdate} style={{background:"#fff",color:"#071b49",fontWeight:700,border:0,padding:"9px 13px",borderRadius:10,whiteSpace:"nowrap",cursor:"pointer"}}>تحميل التحديث</button>
@@ -678,7 +685,7 @@ export default function Home() {
             {error&&<div className="assistant-message"><span className="answer-logo"><Sparkles size={15}/></span><div className="assistant-body"><b>EMP AI</b><div className="error-note">{error}<button className="retry-button" onClick={()=>send(messages.filter(m=>m.role==="user").at(-1)?.content || "",true)} disabled={busy}><RotateCcw size={12}/> Retry</button></div></div></div>}
           </div>}
           <div className="composer-wrap">
-            <div className="agent-bar"><span><Bot size={15}/> {activeLanguage==="ar"?"اختر الوكيل":"AI AGENT"}</span><select value={selectedAgent} onChange={e=>setSelectedAgent(e.target.value as AgentId)}>{agents.map(agent=><option key={agent.id} value={agent.id}>{agent.icon} {activeLanguage==="ar"?agent.ar:agent.en}</option>)}</select><span className="provider-label">{activeLanguage==="ar"?"المحرك":"ENGINE"}</span><select value={selectedProvider} onChange={e=>setSelectedProvider(e.target.value as ProviderId)} aria-label="AI model provider"><option value="cloudflare">EMP Core</option><option value="mistral">Mistral</option><option value="ollama">Ollama Cloud</option></select><small>{agents.find(a=>a.id===selectedAgent)?.desc}</small></div>
+            <div className="agent-bar"><span><Bot size={15}/> {activeLanguage==="ar"?"اختر الوكيل":"AI AGENT"}</span><select value={selectedAgent} onChange={e=>setSelectedAgent(e.target.value as AgentId)}>{agents.map(agent=><option key={agent.id} value={agent.id}>{agent.icon} {activeLanguage==="ar"?agent.ar:agent.en}</option>)}</select><span className="engine-unified"><span className="engine-pulse"/> EMP CORE <small>{activeLanguage==="ar"?"محرك موحّد":"UNIFIED ENGINE"}</small></span><small>{agents.find(a=>a.id===selectedAgent)?.desc}</small></div>
             <div className="composer"><input ref={fileInputRef} type="file" hidden accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml" onChange={e=>{handleChatFile(e.target.files?.[0]);e.currentTarget.value="";}}/><input ref={audioInputRef} type="file" hidden accept="audio/*" onChange={e=>{handleAudioFile(e.target.files?.[0]);e.currentTarget.value="";}}/>{pendingAttachment&&<div className="pending-attachment"><span>{pendingAttachment.name}</span><button onClick={()=>setPendingAttachment(null)} aria-label="Remove attachment"><X size={14}/></button></div>}{mediaBusy&&<div className="pending-attachment">جارٍ تجهيز المرفق…</div>}<textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={locale.placeholder} rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach image, video, or text file" onClick={()=>fileInputRef.current?.click()}><Paperclip size={17}/><span>{locale.attach}</span></button><button title="Choose an image" onClick={()=>fileInputRef.current?.click()}><ImageIcon size={17}/><span>{locale.image}</span></button><button title="Transcribe audio" onClick={()=>audioInputRef.current?.click()}><Mic size={17}/><span>{locale.voice}</span></button></div><button className="send" onClick={()=>send()} disabled={(!prompt.trim()&&!pendingAttachment)||busy||mediaBusy} aria-label="Send message">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
             <div className="composer-foot"><span><ShieldCheck size={13}/> {locale.pace}</span><span>{locale.enter}</span></div>
           </div>
