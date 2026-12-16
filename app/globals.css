@@ -337,3 +337,78 @@ textarea{color:#f1f6ff}textarea::placeholder{color:#7489ad}
 .shell[dir="rtl"] .social-caption{text-align:right;margin-right:4px;margin-left:0}
 .shell[dir="rtl"] .profile-featured{direction:rtl}
 @media(max-width:650px){.brand{padding-bottom:23px}.brand-mark{height:44px;width:44px;flex-basis:44px}.brand b{font-size:23px}.side-bottom{padding-top:13px;gap:10px}.profile-details>b{font-size:14px}}
+
+
+/* EMP AI — premium mobile-first welcome and chat home */
+.emp-welcome{
+  width:min(940px,calc(100% - 42px))!important;
+  min-height:390px;
+  margin:34px auto 8px!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(300px,.94fr);
+  align-items:center;
+  gap:26px;
+  text-align:left;
+}
+.welcome-copy{position:relative;z-index:2;max-width:490px}
+.welcome-kicker{margin:22px 0 7px;color:#82a9ee;font-size:10px;font-weight:850;letter-spacing:2.4px}
+.emp-welcome .hero-intro h1{margin:10px 0 14px!important;font-size:clamp(42px,5.4vw,66px)!important;line-height:1.05;letter-spacing:-2.8px!important;color:#f4f7ff!important}
+.emp-welcome .hero-intro h1 span,.emp-welcome h1 span{color:#8db7ff!important;background:linear-gradient(100deg,#8edcf1,#8da9ff 55%,#c0a2ff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.emp-welcome .hero-copy{max-width:440px;color:#a7b8d8!important;font-size:14px;line-height:1.9}
+.welcome-trust{display:flex;flex-wrap:wrap;gap:16px;margin-top:24px;color:#8298bf;font-size:9px;font-weight:750;letter-spacing:.8px}
+.welcome-trust span{display:inline-flex;align-items:center;gap:7px}
+.welcome-trust i{height:7px;width:7px;border-radius:50%;background:#54e0c0;box-shadow:0 0 12px #54e0c0}
+.hero-visual{position:relative;isolation:isolate;display:grid;place-items:center;min-width:0;min-height:330px;border:1px solid #314a7a66;border-radius:34px;background:radial-gradient(ellipse at 50% 47%,#1b3268a8,transparent 62%),linear-gradient(145deg,#111d3b99,#10162d88);box-shadow:inset 0 1px #ffffff0c,0 24px 70px #02081755;overflow:hidden}
+.hero-visual:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#7da4ed0a 1px,transparent 1px),linear-gradient(90deg,#7da4ed0a 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
+.hero-visual svg{position:relative;z-index:1;width:min(100%,480px);height:auto;filter:drop-shadow(0 15px 28px #050b25aa);animation:emp-float 6s ease-in-out infinite}
+.visual-halo{position:absolute;border:1px solid #6c8fda30;border-radius:50%;pointer-events:none}
+.halo-a{width:290px;height:290px;box-shadow:0 0 70px #536eea18,inset 0 0 55px #536eea12}
+.halo-b{width:390px;height:390px;border-style:dashed;opacity:.5;animation:emp-orbit 38s linear infinite}
+.visual-caption{position:absolute;z-index:2;bottom:17px;left:20px;display:flex;align-items:center;gap:8px;color:#e3edff;font-size:10px;font-weight:900;letter-spacing:2px}
+.visual-caption small{padding-left:8px;border-left:1px solid #526b9a;color:#8199c4;font-size:8px;letter-spacing:1.5px}
+.visual-pulse{height:7px;width:7px;border-radius:50%;background:#61e5d1;box-shadow:0 0 12px #61e5d1}
+@keyframes emp-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes emp-orbit{to{transform:rotate(360deg)}}
+.suggestion-heading{color:#9eb1d4!important}
+.suggestion{background:#101a32!important;border-color:#263a62!important;color:#e5edff!important}
+.suggestion b{color:#e7efff!important}
+.suggestion small{color:#8ea3c8!important}
+.suggestion:hover{background:#162448!important;border-color:#5279c3!important;box-shadow:0 8px 25px #030a1b66!important}
+.suggestion-icon{background:#1b2c50!important;color:#8db5ff!important}
+.history-search{border-color:#2b4068!important;background:#0e1930!important;color:#8ca8d7!important;border-radius:11px!important;padding:10px 11px!important}
+.history-search input{color:#e5edff!important;font-size:11px!important}
+.history-search input::placeholder{color:#758bb2!important}
+.history-item{border:1px solid transparent;transition:background .15s,border-color .15s}
+.history-item:hover,.history-item.selected{border-color:#304b7a!important;background:#142448!important}
+.history-open{color:#a8bbdc!important;font-size:11px!important}
+.history-item.selected .history-open{color:#a9c9ff!important}
+.history-tools button{color:#8299bf!important}
+.history-tools button:hover{background:#20365f!important;color:#dceaff!important}
+.composer{border-color:#3a4c70!important;background:linear-gradient(145deg,#101a30,#0d1528)!important;box-shadow:0 12px 38px #02071388,inset 0 1px #ffffff0b!important}
+.composer:focus-within{border-color:#7299e6!important;box-shadow:0 0 0 3px #5c8df022,0 12px 38px #02071388!important}
+.composer textarea,.composer textarea::placeholder{color:#edf4ff}
+.composer textarea::placeholder{color:#7f91b4}
+.composer-foot{color:#7188b2!important}
+.agent-bar select{background:#101a30!important;border-color:#2b4068!important;color:#dce8ff!important}
+.agent-bar>span,.agent-bar small{color:#8198c0!important}
+.conversation-toolbar{border-color:#263a60!important;color:#8298bd!important}
+.conversation-toolbar button,.message-actions button,.conversation-toolbar .import-backup{background:#101a30!important;border-color:#2a3d62!important;color:#a9bddf!important}
+.user-message p,.assistant-body .answer-text{color:#e1eaff!important}
+.user-message b,.assistant-body>b{color:#f1f5ff!important}
+.message-avatar{background:#1a2b4d!important;color:#a8c6ff!important}
+.answer-logo{background:#1b2e53!important;color:#9ec1ff!important}
+@media(max-width:760px){
+  .emp-welcome{width:calc(100% - 28px)!important;grid-template-columns:1fr;gap:10px;margin:15px auto 4px!important;min-height:0;text-align:center}
+  .welcome-copy{max-width:100%;order:2;padding:0 4px}
+  .hero-visual{order:1;min-height:220px;border-radius:24px}
+  .hero-visual svg{width:min(88%,340px);max-height:230px}
+  .halo-a{width:205px;height:205px}.halo-b{width:270px;height:270px}
+  .visual-caption{bottom:10px;left:13px;font-size:8px}
+  .emp-welcome .hero-intro h1{font-size:42px!important;letter-spacing:-1.8px!important;margin:8px 0 10px!important}
+  .welcome-kicker{margin:12px 0 4px;font-size:9px}
+  .emp-welcome .hero-copy{margin:0 auto;font-size:12px;line-height:1.75;max-width:360px}
+  .welcome-trust{justify-content:center;margin-top:13px;gap:10px;font-size:8px}
+  .suggestion-heading{margin-top:24px!important}
+  .suggestions{margin-bottom:8px}
+}
+@media(prefers-reduced-motion:reduce){.hero-visual svg,.halo-b{animation:none!important}}
