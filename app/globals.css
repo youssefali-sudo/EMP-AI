@@ -297,3 +297,43 @@ textarea{color:#f1f6ff}textarea::placeholder{color:#7489ad}
 @keyframes bootFade{from{opacity:0}to{opacity:1}}
 @media(max-width:650px){.sidebar{background:#081329}.topbar{background:rgba(8,14,31,.9)}.engine-unified{padding:6px 8px;font-size:9px}.engine-unified small{font-size:7px}.agent-bar{gap:7px}.boot-corner{font-size:7px;bottom:15px}.boot-left{left:13px}.boot-right{right:13px}.boot-title{font-size:38px}}
 @media(prefers-reduced-motion:reduce){.boot-screen,.boot-grid,.boot-bot,.boot-orbit,.boot-progress i,.engine-pulse{animation:none!important}}
+
+
+/* Refined EMP identity, community links and founder account */
+.brand{gap:13px;padding:0 6px 27px;position:relative}
+.brand-mark{position:relative;isolation:isolate;height:46px;width:46px;flex:0 0 46px;border:1px solid #6ca4ff;border-radius:15px;background:linear-gradient(145deg,#1e4380 0%,#17234a 54%,#281e58 100%);color:#eaf5ff;font-size:29px;font-weight:900;box-shadow:inset 0 0 0 4px #101c38,0 0 0 1px #6b8fe433,0 8px 24px #397eff2a,0 0 26px #5b8cff20;overflow:hidden}
+.brand-mark span{position:relative;z-index:2;line-height:1;text-shadow:0 0 14px #8fdcff}
+.brand-mark:before,.brand-mark:after{content:"";position:absolute;border:1px solid #72b4ff66;border-radius:50%;inset:5px;transform:rotate(35deg) scaleX(.58)}
+.brand-mark:after{transform:rotate(-35deg) scaleX(.58);border-color:#b18cff66}
+.brand-mark-orbit{position:absolute;width:5px;height:5px;border-radius:50%;right:7px;top:7px;background:#62e9ec;box-shadow:0 0 10px #62e9ec}
+.brand-copy{min-width:0}
+.brand b{font-size:24px;letter-spacing:-1.4px;color:#f5f8ff}
+.brand b i{color:#78aaff}
+.brand small{font-size:9px;letter-spacing:2.6px;color:#93acd4;margin-top:3px}
+.side-bottom{display:grid;gap:12px;padding-top:16px}
+.learn-link{display:flex;align-items:center;gap:10px;padding:12px 11px;border:1px solid #355487;border-radius:12px;background:linear-gradient(115deg,#142c53,#1d2045);color:#e7f1ff;text-decoration:none;box-shadow:0 9px 25px #050b1c55;transition:transform .18s,border-color .18s,box-shadow .18s}
+.learn-link:hover{transform:translateY(-2px);border-color:#6e9df1;box-shadow:0 12px 28px #315ca533}
+.learn-icon{height:36px;width:36px;display:grid;place-items:center;flex:0 0 36px;border-radius:10px;background:linear-gradient(145deg,#28589b,#44317d);color:#b9d7ff}
+.learn-copy{display:grid;gap:3px;min-width:0;flex:1}
+.learn-copy b{font-size:12px;color:#eff5ff;letter-spacing:.1px}
+.learn-copy small{font-size:9px;color:#9ab2d8}
+.learn-link>svg{color:#8ba8d5}
+.social-block{padding:1px 3px 10px;border-bottom:1px solid #26395d}
+.social-caption{display:block;margin:0 0 9px 4px;color:#758db5;font-size:8px;font-weight:850;letter-spacing:1.8px}
+.social-links{display:flex;align-items:center;gap:8px}
+.social-links a{height:31px;width:34px;display:grid;place-items:center;border:1px solid #293d62;border-radius:9px;background:#101d38;color:#9eb9e3;transition:all .18s}
+.social-links a:hover{color:#d9eaff;border-color:#6996e6;background:#1a3158;transform:translateY(-2px)}
+.profile-featured{gap:11px;padding:13px 9px 4px;border:1px solid #2c4268;border-radius:13px;background:linear-gradient(125deg,#111f3b,#151a36);box-shadow:inset 0 1px #ffffff08}
+.profile-avatar{height:42px;width:42px;flex:0 0 42px;border:1px solid #557bb7;background:linear-gradient(145deg,#28518a,#3b2b70);color:#e5f1ff;font-size:16px;box-shadow:0 0 18px #4a7fe52a}
+.profile-details{min-width:0;flex:1}
+.profile-details>b{display:block;color:#f3f7ff;font-size:15px;font-weight:850;letter-spacing:-.25px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-details>small{display:flex;align-items:center;gap:5px;margin-top:5px;color:#9db9e4;font-size:10px}
+.profile-details>small a{color:#a9c9ff;text-decoration:none;font-weight:700}
+.profile-details>small a:hover{text-decoration:underline}
+.profile-details>em{display:block;margin-top:4px;color:#7189b2;font-size:9px;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-github{height:28px;width:28px;display:grid;place-items:center;flex:0 0 28px;border:1px solid #31496f;border-radius:8px;color:#a8c3e9;background:#172847}
+.profile-github:hover{color:#fff;border-color:#79a6f2;background:#25416d}
+.shell[dir="rtl"] .brand{direction:rtl}
+.shell[dir="rtl"] .social-caption{text-align:right;margin-right:4px;margin-left:0}
+.shell[dir="rtl"] .profile-featured{direction:rtl}
+@media(max-width:650px){.brand{padding-bottom:23px}.brand-mark{height:44px;width:44px;flex-basis:44px}.brand b{font-size:23px}.side-bottom{padding-top:13px;gap:10px}.profile-details>b{font-size:14px}}
