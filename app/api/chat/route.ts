@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   if (message.length > 12000) return Response.json({ error: "الرسالة طويلة جدًا." }, { status: 413 });
 
   const agent = typeof body.agent === "string" && body.agent in agents ? body.agent as AgentId : "general";
-  const provider: ProviderId = body.provider === "mistral" || body.provider === "ollama" ? body.provider : "cloudflare";
+  const provider: ProviderId = "cloudflare";
   const history = Array.isArray(body.messages)
     ? body.messages.slice(-20).filter((item): item is { role: "user" | "assistant"; content: string } =>
         !!item && typeof item === "object" &&
