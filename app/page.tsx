@@ -149,12 +149,12 @@ export default function Home() {
           }))
           .sort((a, b) => b.updatedAt - a.updatedAt);
         if (restored.length) {
-          const savedActiveId = localStorage.getItem("emp-ai-active-chat-id");
-          const active = restored.find((chat) => chat.id === savedActiveId) || restored[0];
+          // Keep every previous conversation in Recents, but always enter on a clean new-chat screen.
+          const freshId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "chat-" + Date.now();
           setConversations(restored);
-          setActiveChatId(active.id);
-          setMessages(active.messages);
-          setStarted(active.messages.length > 0);
+          setActiveChatId(freshId);
+          setMessages([]);
+          setStarted(false);
           setHistoryLoaded(true);
           return;
         }
@@ -165,11 +165,12 @@ export default function Home() {
       const restored = Array.isArray(legacyMessages)
         ? legacyMessages.filter((item) => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string")
         : [];
-      const initial: ChatSession = { id: "chat-" + Date.now(), title: restored.find((m: ChatMessage) => m.role === "user")?.content.slice(0, 42) || "New conversation", messages: restored, updatedAt: Date.now() };
-      setConversations([initial]);
-      setActiveChatId(initial.id);
-      setMessages(restored);
-      setStarted(restored.length > 0);
+      const migrated: ChatSession[] = restored.length ? [{ id: "legacy-" + Date.now(), title: restored.find((m: ChatMessage) => m.role === "user")?.content.slice(0, 42) || "Previous conversation", messages: restored, updatedAt: Date.now() }] : [];
+      const freshId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "chat-" + Date.now();
+      setConversations(migrated);
+      setActiveChatId(freshId);
+      setMessages([]);
+      setStarted(false);
     } catch {
       const initial: ChatSession = { id: "chat-" + Date.now(), title: "New conversation", messages: [], updatedAt: Date.now() };
       setConversations([initial]);
@@ -672,11 +673,47 @@ export default function Home() {
       <div className={started?"content chat-content":"content"}>
         {!started&&<><div className="hero-orb orb-one"/><div className="hero-orb orb-two"/><div className="hero-orb orb-three"/></>}
         {workspaceView === "chat" && <div className={started?"hero chat-hero":"hero"}>
-          {!started&&<div className="hero-intro">
-            <div className="eyebrow"><span className="eyebrow-spark"><Sparkles size={13}/></span> YOUR INTELLIGENCE, EXPANDED <span className="eyebrow-line"/></div>
-            <h1>{locale.headline}<br/><span>{locale.possible}</span></h1>
-            <p className="hero-copy">{locale.intro}</p>
-            <a href="https://api.github.com/repos/youssefali-sudo/EMP-AI/actions/artifacts/16639952258/zip" target="_blank" rel="noopener noreferrer" className="download-app-link" style={{display:"inline-flex",alignItems:"center",gap:9,marginTop:22,padding:"12px 18px",borderRadius:13,background:"#0b1d45",color:"#fff",fontWeight:700,textDecoration:"none",boxShadow:"0 10px 28px #0b1d4526"}}><Download size={17}/> تحميل تطبيق EMP AI للأندرويد</a>
+          {!started&&<div className="hero-intro emp-welcome">
+            <div className="welcome-copy">
+              <div className="eyebrow"><span className="eyebrow-spark"><Sparkles size={13}/></span> EMP CORE <span className="eyebrow-line"/></div>
+              <div className="welcome-kicker">{activeLanguage==="ar"?"مساحة ذكية تبدأ منها":"YOUR AI WORKSPACE"}</div>
+              <h1>{activeLanguage==="ar"?"أهلاً بك في":"Welcome to"}<br/><span>EMP AI</span></h1>
+              <p className="hero-copy">{activeLanguage==="ar"?"اسأل، استكشف، تعلّم، وابنِ أفكارك. ابدأ محادثة جديدة أو ارجع لأي محادثة محفوظة من القائمة الجانبية.":"Ask, explore, learn, and build. Start a fresh conversation or return to any saved chat from Recents."}</p>
+              <div className="welcome-trust"><span><i/> {activeLanguage==="ar"?"جاهز لمساعدتك":"Ready when you are"}</span><span>✳ {activeLanguage==="ar"?"ذكاء متعدد الاستخدامات":"MULTI-PURPOSE AI"}</span></div>
+            </div>
+            <div className="hero-visual" aria-hidden="true">
+              <div className="visual-halo halo-a"/><div className="visual-halo halo-b"/>
+              <svg viewBox="0 0 520 360" role="presentation" focusable="false">
+                <defs>
+                  <linearGradient id="empOrb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7dd3fc"/><stop offset=".48" stopColor="#6478ff"/><stop offset="1" stopColor="#bd8aff"/></linearGradient>
+                  <linearGradient id="empGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1d3b78"/><stop offset="1" stopColor="#111a3d"/></linearGradient>
+                  <linearGradient id="empLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#54d9ef"/><stop offset="1" stopColor="#9d83ff"/></linearGradient>
+                  <filter id="empGlow"><feGaussianBlur stdDeviation="12"/></filter>
+                </defs>
+                <ellipse cx="260" cy="310" rx="150" ry="22" fill="#4169e1" opacity=".18" filter="url(#empGlow)"/>
+                <ellipse cx="260" cy="300" rx="150" ry="25" fill="none" stroke="#5575c8" strokeOpacity=".38" strokeWidth="1.5"/>
+                <ellipse cx="260" cy="300" rx="105" ry="15" fill="none" stroke="#55d5e7" strokeOpacity=".45"/>
+                <path d="M105 180 C120 48 400 35 420 180" fill="none" stroke="url(#empLine)" strokeOpacity=".45" strokeWidth="2" strokeDasharray="5 9"/>
+                <circle cx="108" cy="178" r="5" fill="#68dff0"/><circle cx="418" cy="178" r="5" fill="#a58aff"/>
+                <circle cx="260" cy="156" r="100" fill="#527bff" opacity=".12" filter="url(#empGlow)"/>
+                <rect x="155" y="87" width="210" height="170" rx="48" fill="url(#empGlass)" stroke="#6e9cff" strokeOpacity=".72" strokeWidth="2"/>
+                <rect x="168" y="100" width="184" height="144" rx="38" fill="none" stroke="#b9d4ff" strokeOpacity=".16"/>
+                <path d="M260 58 V83" stroke="#75dff0" strokeWidth="4" strokeLinecap="round"/>
+                <circle cx="260" cy="49" r="10" fill="#71e3ed" stroke="#d9fbff" strokeWidth="3"/>
+                <circle cx="215" cy="157" r="13" fill="#7de6f1"/><circle cx="305" cy="157" r="13" fill="#a995ff"/>
+                <circle cx="215" cy="157" r="4" fill="#17234b"/><circle cx="305" cy="157" r="4" fill="#17234b"/>
+                <path d="M224 198 Q260 224 296 198" fill="none" stroke="#8ce7f2" strokeWidth="5" strokeLinecap="round"/>
+                <rect x="205" y="264" width="110" height="12" rx="6" fill="#567bd6" opacity=".8"/>
+                <path d="M192 276 L165 296 M328 276 L355 296" stroke="#6b8de0" strokeWidth="8" strokeLinecap="round"/>
+                <circle cx="126" cy="91" r="17" fill="#162a58" stroke="#62d8ed"/><path d="M119 91h14m-7-7v14" stroke="#8eeaf4" strokeWidth="2" strokeLinecap="round"/>
+                <circle cx="394" cy="85" r="19" fill="#24204f" stroke="#a88aff"/><path d="M394 74l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#c6b5ff"/>
+                <rect x="67" y="220" width="85" height="36" rx="12" fill="#12234c" stroke="#436bbd"/><circle cx="83" cy="238" r="4" fill="#63e0ed"/><path d="M95 238h43" stroke="#8faeea" strokeWidth="3" strokeLinecap="round"/>
+                <rect x="370" y="220" width="85" height="36" rx="12" fill="#1b1d4b" stroke="#7865c5"/><path d="M385 238h50" stroke="#a99aff" strokeWidth="3" strokeLinecap="round"/>
+                <path d="M80 130l5-12 5 12 12 5-12 5-5 12-5-12-12-5z" fill="#77e0ee" opacity=".8"/>
+                <path d="M425 145l4-9 4 9 9 4-9 4-4 9-4-9-9-4z" fill="#b59bff" opacity=".8"/>
+              </svg>
+              <div className="visual-caption"><span className="visual-pulse"/> EMP AI <small>THINK BEYOND</small></div>
+            </div>
           </div>}
           {started&&<div className="conversation" aria-live="polite">
             <div className="conversation-toolbar"><span>{messages.length} messages</span><div className="toolbar-actions"><button onClick={exportConversation} disabled={!messages.length}><Download size={14}/> Export chat</button><button onClick={exportAllChats} disabled={!conversations.length}><Download size={14}/> Backup all</button><label className="import-backup"><Upload size={14}/> Import<input type="file" accept=".json,application/json" hidden onChange={e=>{importAllChats(e.target.files?.[0]);e.currentTarget.value="";}}/></label></div></div>
@@ -689,7 +726,7 @@ export default function Home() {
             <div className="composer"><input ref={fileInputRef} type="file" hidden accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml" onChange={e=>{handleChatFile(e.target.files?.[0]);e.currentTarget.value="";}}/><input ref={audioInputRef} type="file" hidden accept="audio/*" onChange={e=>{handleAudioFile(e.target.files?.[0]);e.currentTarget.value="";}}/>{pendingAttachment&&<div className="pending-attachment"><span>{pendingAttachment.name}</span><button onClick={()=>setPendingAttachment(null)} aria-label="Remove attachment"><X size={14}/></button></div>}{mediaBusy&&<div className="pending-attachment">جارٍ تجهيز المرفق…</div>}<textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={locale.placeholder} rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach image, video, or text file" onClick={()=>fileInputRef.current?.click()}><Paperclip size={17}/><span>{locale.attach}</span></button><button title="Choose an image" onClick={()=>fileInputRef.current?.click()}><ImageIcon size={17}/><span>{locale.image}</span></button><button title="Transcribe audio" onClick={()=>audioInputRef.current?.click()}><Mic size={17}/><span>{locale.voice}</span></button></div><button className="send" onClick={()=>send()} disabled={(!prompt.trim()&&!pendingAttachment)||busy||mediaBusy} aria-label="Send message">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
             <div className="composer-foot"><span><ShieldCheck size={13}/> {locale.pace}</span><span>{locale.enter}</span></div>
           </div>
-          {!started&&<><div className="suggestion-heading">{locale.start} <span/></div><div className="suggestions">{suggestions.map((s,i)=><button className="suggestion" key={s.title} onClick={()=>send(["Help me understand a document and extract its key ideas.","Analyze an image and explain what it shows.","Help me build a small software project step by step.","Research an interesting topic and compare different perspectives."][i])}><span className="suggestion-icon">{s.icon}</span><span><b>{s.title}</b><small>{s.desc}</small></span><ArrowUp size={15} className="suggestion-arrow"/></button>)}</div><div className="capabilities"><span><Sparkles size={14}/> Thoughtful by design</span><i/><span><Layers3 size={14}/> Multimodal workspace</span><i/><span><Zap size={14}/> Built to move ideas forward</span></div></>}
+          {!started&&<><div className="suggestion-heading">{locale.start} <span/></div><div className="suggestions">{(activeLanguage==="ar"?[{icon:<FileText size={18}/>,title:"افهم ملفًا",desc:"لخّص المستندات واشرح محتواها"},{icon:<ImageIcon size={18}/>,title:"حلّل صورة",desc:"استكشف الصور واستخرج التفاصيل"},{icon:<Code2 size={18}/>,title:"ابنِ مشروعًا",desc:"خطّط واكتب وصحّح الكود"},{icon:<Compass size={18}/>,title:"ابحث في موضوع",desc:"استكشف الأفكار وقارن بينها"}]:suggestions).map((s,i)=><button className="suggestion" key={s.title} onClick={()=>send(["Help me understand a document and extract its key ideas.","Analyze an image and explain what it shows.","Help me build a small software project step by step.","Research an interesting topic and compare different perspectives."][i])}><span className="suggestion-icon">{s.icon}</span><span><b>{s.title}</b><small>{s.desc}</small></span><ArrowUp size={15} className="suggestion-arrow"/></button>)}</div><div className="capabilities"><span><Sparkles size={14}/> Thoughtful by design</span><i/><span><Layers3 size={14}/> Multimodal workspace</span><i/><span><Zap size={14}/> Built to move ideas forward</span></div></>}
         </div>
         }
         {workspaceView !== "chat" && <section className="workspace-panel">
