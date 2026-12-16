@@ -88,7 +88,20 @@ async function runExternalChat(provider, messages, env, agent) {
 
 function isStemQuestion(text) {
   const value = String(text || "");
-  return /(?:\\b(?:math|mathematics|physics|chemistry|algebra|calculus|geometry|equation|formula|frequency|wavelength|wave speed|harmonic|tension|spring constant|hooke|velocity|acceleration|force|mass|density|current|voltage|resistance|mole|molar|stoichiometry|derivative|integral)\\b|[=±×÷√∑∫]|\\b(?:sin|cos|tan|log|ln)\\s*\\(|(?:احسب|أوجد|اوجد|حل المسألة|مسألة|فيزياء|كيمياء|رياضيات|تردد|طول موجي|سرعة الموجة|التوافقية|التوافقيات|العقد|البطون|الزنبرك|النابض|قانون هوك|القوة|الكتلة|العجلة|التسارع|المقاومة|الجهد|التيار|المولات|المشتقة|التكامل|معادلة|قانون|وحدات القياس)/i.test(value);
+  const lower = value.toLowerCase();
+  const keywords = [
+    "math", "mathematics", "physics", "chemistry", "algebra", "calculus", "geometry",
+    "equation", "formula", "frequency", "wavelength", "wave speed", "harmonic",
+    "tension", "spring constant", "hooke", "velocity", "acceleration", "force",
+    "mass", "density", "current", "voltage", "resistance", "mole", "molar",
+    "stoichiometry", "derivative", "integral", "احسب", "أوجد", "اوجد", "حل المسألة",
+    "مسألة", "فيزياء", "كيمياء", "رياضيات", "تردد", "طول موجي", "سرعة الموجة",
+    "التوافقية", "التوافقيات", "العقد", "البطون", "الزنبرك", "النابض", "قانون هوك",
+    "القوة", "الكتلة", "العجلة", "التسارع", "المقاومة", "الجهد", "التيار", "المولات",
+    "المشتقة", "التكامل", "معادلة", "قانون", "وحدات القياس"
+  ];
+  return /[=±×÷√∑∫]/.test(value) || /(?:sin|cos|tan|log|ln)\s*\(/i.test(value) ||
+    keywords.some((keyword) => lower.includes(keyword));
 }
 
 function rateLimit(request) {
