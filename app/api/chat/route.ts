@@ -1,7 +1,7 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const ENGINE_FALLBACK = "https://emp-ai-engine.youssefali2010.workers.dev";
+const ENGINE_FALLBACK = "https://emp-ai-engine.youssefalimf2010.workers.dev";
 
 const agents = {
   general: "You are EMP AI, a helpful and accurate general assistant.",
