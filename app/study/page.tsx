@@ -39,6 +39,7 @@ export default function StudyWorkspace() {
   const [running, setRunning] = useState(false);
   const [breakMode, setBreakMode] = useState(false);
   const [tasks, setTasks] = useState(tasksSeed.map((title, id) => ({ id, title, done: false })));
+  const [taskDraft, setTaskDraft] = useState("");
   const [messages, setMessages] = useState<ChatItem[]>([]);
   const [cacheReady, setCacheReady] = useState(false);
   const [prompt, setPrompt] = useState("");
@@ -62,6 +63,17 @@ export default function StudyWorkspace() {
     if (notes) {
       try { setSavedNotes(JSON.parse(notes) as string[]); } catch { /* ignore old cache */ }
     }
+    const savedTasks = localStorage.getItem("emp-study-tasks");
+    if (savedTasks) {
+      try {
+        const parsed = JSON.parse(savedTasks);
+        if (Array.isArray(parsed)) setTasks(parsed.filter((item) => item && typeof item.id === "number" && typeof item.title === "string" && typeof item.done === "boolean").slice(0, 100));
+      } catch { /* ignore invalid task cache */ }
+    }
+    const savedMinutes = Number(localStorage.getItem("emp-study-minutes"));
+    if (Number.isFinite(savedMinutes) && savedMinutes >= 0) setStudyMinutes(Math.floor(savedMinutes));
+    const savedSubject = localStorage.getItem("emp-study-active-subject");
+    if (savedSubject && subjects.some((subject) => subject.name === savedSubject)) setActiveSubject(savedSubject);
     setCacheReady(true);
   }, []);
 
@@ -74,6 +86,20 @@ export default function StudyWorkspace() {
     if (!cacheReady) return;
     localStorage.setItem("emp-study-notes", JSON.stringify(savedNotes));
   }, [savedNotes, cacheReady]);
+
+  useEffect(() => {
+    if (!cacheReady) return;
+    localStorage.setItem("emp-study-tasks", JSON.stringify(tasks));
+    localStorage.setItem("emp-study-minutes", String(studyMinutes));
+    localStorage.setItem("emp-study-active-subject", activeSubject);
+  }, [tasks, studyMinutes, activeSubject, cacheReady]);
+
+  function addTask() {
+    const title = taskDraft.trim();
+    if (!title) return;
+    setTasks((items) => [...items, { id: Date.now(), title: title.slice(0, 100), done: false }].slice(-100));
+    setTaskDraft("");
+  }
 
   useEffect(() => {
     if (!running) return;
@@ -245,7 +271,7 @@ export default function StudyWorkspace() {
                   <div className="study-task-list">
                     {tasks.map((task) => <label key={task.id} className={task.done ? "study-task done" : "study-task"}><input type="checkbox" checked={task.done} onChange={() => setTasks((items) => items.map((item) => item.id === task.id ? { ...item, done: !item.done } : item))}/><span className="study-check"><Check size={13}/></span><span>{task.title}</span></label>)}
                   </div>
-                  <button className="study-text-btn" onClick={() => setTasks((items) => [...items, { id: Date.now(), title: "مهمة مذاكرة جديدة", done: false }])}><Plus size={15}/> أضف مهمة</button>
+                  <form className="study-add-task" onSubmit={(event) => { event.preventDefault(); addTask(); }}><input value={taskDraft} onChange={(event) => setTaskDraft(event.target.value)} maxLength={100} placeholder="اكتب مهمة جديدة..." aria-label="مهمة جديدة"/><button type="submit" disabled={!taskDraft.trim()}><Plus size={15}/> أضف</button></form>
                 </section>
               </div>
               <div className="study-section-head"><div><span className="study-eyebrow">YOUR SUBJECTS</span><h2>موادك الدراسية</h2></div><button className="study-text-btn" onClick={() => setTab("library")}>فتح المكتبة <ChevronLeft size={16}/></button></div>
