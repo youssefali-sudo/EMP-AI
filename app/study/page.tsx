@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, BookOpen, Brain, CalendarDays, Camera, Check, CheckCircle2,
+  ArrowLeft, BookOpen, Brain, CalendarDays, Camera, Check,
   ChevronLeft, Clock3, FileText, Flame, GraduationCap, Library, ListChecks,
-  MessageCircle, Moon, Pause, Play, Plus, RotateCcw, Send, Sparkles,
-  Square, Target, TimerReset, Trophy, Volume2, X
+  MessageCircle, Pause, Play, Plus, RotateCcw, Send, Sparkles,
+  Target, TimerReset, Trophy, X
 } from "lucide-react";
 import "./study.css";
 
