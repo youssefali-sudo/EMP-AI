@@ -5,7 +5,7 @@ import {
   ArrowLeft, BookOpen, Brain, CalendarDays, Camera, Check,
   ChevronLeft, Clock3, FileText, Flame, GraduationCap, Library, ListChecks,
   MessageCircle, Pause, Play, Plus, RotateCcw, Send, Sparkles,
-  Target, TimerReset, Trophy, X
+  Target, TimerReset, Trophy, Volume2, X
 } from "lucide-react";
 import "./study.css";
 
