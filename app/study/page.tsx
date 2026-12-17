@@ -40,6 +40,7 @@ export default function StudyWorkspace() {
   const [breakMode, setBreakMode] = useState(false);
   const [tasks, setTasks] = useState(tasksSeed.map((title, id) => ({ id, title, done: false })));
   const [messages, setMessages] = useState<ChatItem[]>([]);
+  const [cacheReady, setCacheReady] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -61,15 +62,18 @@ export default function StudyWorkspace() {
     if (notes) {
       try { setSavedNotes(JSON.parse(notes) as string[]); } catch { /* ignore old cache */ }
     }
+    setCacheReady(true);
   }, []);
 
   useEffect(() => {
+    if (!cacheReady) return;
     localStorage.setItem("emp-study-messages", JSON.stringify(messages.slice(-60)));
-  }, [messages]);
+  }, [messages, cacheReady]);
 
   useEffect(() => {
+    if (!cacheReady) return;
     localStorage.setItem("emp-study-notes", JSON.stringify(savedNotes));
-  }, [savedNotes]);
+  }, [savedNotes, cacheReady]);
 
   useEffect(() => {
     if (!running) return;
