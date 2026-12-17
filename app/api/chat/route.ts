@@ -35,6 +35,9 @@ export async function POST(request: Request) {
     knowledge?: unknown;
     provider?: unknown;
     studySubject?: unknown;
+    responseLanguage?: unknown;
+    detailLevel?: unknown;
+    visualMode?: unknown;
   };
 
   try {
@@ -50,6 +53,9 @@ export async function POST(request: Request) {
   const agent = typeof body.agent === "string" && body.agent in agents ? body.agent as AgentId : "general";
   const provider: ProviderId = "cloudflare";
   const studySubject = typeof body.studySubject === "string" ? body.studySubject.trim().slice(0, 60) : "عام / كل المواد";
+  const responseLanguage = typeof body.responseLanguage === "string" ? body.responseLanguage.slice(0, 16) : "auto";
+  const detailLevel = body.detailLevel === "concise" || body.detailLevel === "detailed" ? body.detailLevel : "balanced";
+  const visualMode = body.visualMode === true;
   const history = Array.isArray(body.messages)
     ? body.messages.slice(-20).filter((item): item is { role: "user" | "assistant"; content: string } =>
         !!item && typeof item === "object" &&
@@ -78,14 +84,20 @@ export async function POST(request: Request) {
 - في الأسئلة النظرية: إجابة مباشرة ثم تفسير مختصر ومثال عند الحاجة.
 - في التدريب: سؤال واحد فقط في كل مرة، وانتظر إجابة الطالب. لا تعرض الحل أو الإجابة الصحيحة قبل محاولته.`;
 
+  const detailInstruction = detailLevel === "concise" ? "اجعل الرد مختصرًا ومباشرًا، مع عدم حذف خطوات ضرورية." : detailLevel === "detailed" ? "قدّم شرحًا مفصلًا ومنظمًا مع أمثلة عند الحاجة، دون تكرار." : "وازن بين الاختصار والتوضيح، واشرح الخطوات غير البديهية فقط.";
+  const languageInstruction = responseLanguage === "auto" ? "أجب بلغة رسالة المستخدم ما لم يطلب لغة أخرى." : `اكتب الإجابة باللغة ذات الرمز ${responseLanguage}، مع إبقاء المصطلحات والمعادلات دقيقة.`;
+  const visualInstruction = visualMode ? "عندما يساعد ذلك على الفهم، أضف مخططًا نصيًا بسيطًا ومُعنونًا أو رسمًا تخطيطيًا باستخدام رموز واضحة. لا تدّعِ أنك أنشأت صورة فعلية إذا لم تتوفر أداة صور." : "استخدم الشرح النصي المعتاد، وأضف مخططًا فقط إذا طلبه المستخدم.";
+  const preferenceInstructions = `[تفضيلات الطالب]\n${languageInstruction}\n${detailInstruction}\n${visualInstruction}`;
   const engineMessage = agent === "tutor"
     ? `${responseStyle}
 ${tutorStyle}
+${preferenceInstructions}
 [وضع المساعد الدراسي]
 المادة المختارة: ${studySubject}
 لا تخترع مصادر أو أرقام صفحات أو تدّعِ قراءة ملفات غير مرفقة. إذا طلب الطالب الإجابة المباشرة فأجب بوضوح ثم اشرح باختصار.
 سؤال الطالب: ${message}`
     : `${responseStyle}
+${preferenceInstructions}
 [الدور الحالي: ${agent}]
 ${message}`;
 
@@ -100,7 +112,7 @@ ${message}`;
         "Content-Type": "application/json",
         "Origin": "https://emp-ai-eight.vercel.app"
       },
-      body: JSON.stringify({ message: engineMessage, messages: history, agent, provider, studySubject, images, fileText, knowledge }),
+      body: JSON.stringify({ message: engineMessage, messages: history, agent, provider, studySubject, responseLanguage, detailLevel, visualMode, images, fileText, knowledge }),
       cache: "no-store",
       signal: AbortSignal.timeout(95000)
     });
