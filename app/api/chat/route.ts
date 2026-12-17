@@ -63,7 +63,7 @@ export async function POST(request: Request) {
   const fileText = typeof body.fileText === "string" ? body.fileText.slice(0, 18000) : "";
   const knowledge = typeof body.knowledge === "string" ? body.knowledge.slice(0, 14000) : "";
 
-  const engineMessage = agent === "tutor" ? "[المادة الدراسية المختارة: " + studySubject + "]\\n" + message : message;
+  const engineMessage = agent === "tutor" ? "[المادة الدراسية المختارة: " + studySubject + "]\n" + message : message;
 
   const configuredUrl = process.env.EMP_AI_ENGINE_URL?.trim();
   const engineUrl = (configuredUrl || ENGINE_FALLBACK).replace(/\/+$/, "");
