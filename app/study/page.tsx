@@ -141,19 +141,45 @@ export default function StudyWorkspace() {
       setNotice("اختر صورة بصيغة مدعومة.");
       return;
     }
-    if (file.size > 6 * 1024 * 1024) {
-      setNotice("حجم الصورة أكبر من 6 ميجابايت. اختر صورة أصغر.");
+    if (file.size > 12 * 1024 * 1024) {
+      setNotice("حجم الصورة أكبر من 12 ميجابايت. اختر صورة أصغر.");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+    try {
+      if (typeof createImageBitmap !== "function") throw new Error("المتصفح لا يدعم تجهيز الصور. جرّب صورة أصغر.");
+      const bitmap = await createImageBitmap(file);
+      let dataUrl = "";
+      try {
+        const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("تعذر تجهيز الصورة للتحليل.");
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        let quality = 0.82;
+        let blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("تعذر ضغط الصورة.")), "image/jpeg", quality));
+        while (blob.size > 1_800_000 && quality > 0.46) {
+          quality -= 0.12;
+          blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("تعذر ضغط الصورة.")), "image/jpeg", quality));
+        }
+        if (blob.size > 1_800_000) throw new Error("الصورة كبيرة بعد الضغط. جرّب صورة أصغر.");
+        dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+          reader.onerror = () => reject(new Error("تعذر قراءة الصورة."));
+          reader.readAsDataURL(blob);
+        });
+      } finally {
+        bitmap.close();
+      }
       if (dataUrl) {
         setTab("tutor");
         void askTutor("حلّل المسألة في الصورة. اشرح المعطيات والقانون والخطوات، ثم تحقق من النتيجة.", [dataUrl]);
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "تعذر تجهيز الصورة.");
+    }
   }
 
   const tabs: { id: Tab; label: string; icon: typeof Brain }[] = [
