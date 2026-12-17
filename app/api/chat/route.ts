@@ -34,6 +34,7 @@ export async function POST(request: Request) {
     fileText?: unknown;
     knowledge?: unknown;
     provider?: unknown;
+    studySubject?: unknown;
   };
 
   try {
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
 
   const agent = typeof body.agent === "string" && body.agent in agents ? body.agent as AgentId : "general";
   const provider: ProviderId = "cloudflare";
+  const studySubject = typeof body.studySubject === "string" ? body.studySubject.trim().slice(0, 60) : "عام / كل المواد";
   const history = Array.isArray(body.messages)
     ? body.messages.slice(-20).filter((item): item is { role: "user" | "assistant"; content: string } =>
         !!item && typeof item === "object" &&
@@ -72,7 +74,7 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
         "Origin": "https://emp-ai-eight.vercel.app"
       },
-      body: JSON.stringify({ message, messages: history, agent, provider, images, fileText, knowledge }),
+      body: JSON.stringify({ message, messages: history, agent, provider, studySubject, images, fileText, knowledge }),
       cache: "no-store",
       signal: AbortSignal.timeout(95000)
     });
