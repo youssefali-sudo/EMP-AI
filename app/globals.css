@@ -492,3 +492,8 @@ h1,.emp-welcome .hero-intro h1{color:#f4f4f5!important}
   .topbar{background:rgba(15,15,19,.96)!important}
   .study-subject-picker{width:100%;justify-content:flex-start}
 }
+
+.study-quick-actions{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 10px;padding:0 4px}
+.study-quick-actions button{padding:7px 11px;border:1px solid #30304a;border-radius:999px;background:#171722;color:#bfc2ff;font:600 10px 'Cairo',sans-serif;transition:background .15s,border-color .15s,transform .15s}
+.study-quick-actions button:hover{border-color:#6366f1;background:#22223b;transform:translateY(-1px)}
+@media(max-width:650px){.study-quick-actions{gap:6px}.study-quick-actions button{padding:7px 9px;font-size:9px}}
