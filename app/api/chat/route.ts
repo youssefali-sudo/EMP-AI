@@ -63,6 +63,8 @@ export async function POST(request: Request) {
   const fileText = typeof body.fileText === "string" ? body.fileText.slice(0, 18000) : "";
   const knowledge = typeof body.knowledge === "string" ? body.knowledge.slice(0, 14000) : "";
 
+  const engineMessage = agent === "tutor" ? "[المادة الدراسية المختارة: " + studySubject + "]\\n" + message : message;
+
   const configuredUrl = process.env.EMP_AI_ENGINE_URL?.trim();
   const engineUrl = (configuredUrl || ENGINE_FALLBACK).replace(/\/+$/, "");
   const chatUrl = engineUrl.endsWith("/api/chat") ? engineUrl : engineUrl + "/api/chat";
@@ -74,7 +76,7 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
         "Origin": "https://emp-ai-eight.vercel.app"
       },
-      body: JSON.stringify({ message, messages: history, agent, provider, studySubject, images, fileText, knowledge }),
+      body: JSON.stringify({ message: engineMessage, messages: history, agent, provider, studySubject, images, fileText, knowledge }),
       cache: "no-store",
       signal: AbortSignal.timeout(95000)
     });
