@@ -46,6 +46,7 @@ export default function Home() {
   const [selectedAgent,setSelectedAgent] = useState<AgentId>("tutor");
   const [selectedProvider,setSelectedProvider] = useState<ProviderId>("cloudflare");
   const [studySubject,setStudySubject] = useState("عام / كل المواد");
+  const [studySubjectLoaded,setStudySubjectLoaded] = useState(false);
   const [prompt,setPrompt] = useState("");
   const [language,setLanguage] = useState("auto");
   const activeLanguage = language === "auto" ? (typeof navigator !== "undefined" && navigator.language ? navigator.language.split("-")[0] : "en") : language;
@@ -207,15 +208,15 @@ export default function Home() {
   }, [prompt, historyLoaded]);
 
   useEffect(() => {
-    if (!historyLoaded) return;
-    localStorage.setItem("emp-ai-study-subject", studySubject);
-  }, [studySubject, historyLoaded]);
-
-  useEffect(() => {
-    if (!historyLoaded) return;
     const savedSubject = localStorage.getItem("emp-ai-study-subject");
     if (savedSubject) setStudySubject(savedSubject);
-  }, [historyLoaded]);
+    setStudySubjectLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!studySubjectLoaded) return;
+    localStorage.setItem("emp-ai-study-subject", studySubject);
+  }, [studySubject, studySubjectLoaded]);
 
   useEffect(() => {
     if (!historyLoaded) return;
