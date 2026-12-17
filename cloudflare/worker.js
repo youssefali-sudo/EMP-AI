@@ -161,6 +161,7 @@ export default {
       if (!message) return jsonResponse({ error: "Write a message first." }, { status: 400 }, origin);
       if (message.length > 12000) return jsonResponse({ error: "Message is too long." }, { status: 413 }, origin);
       const fileText = typeof body?.fileText === "string" ? body.fileText.slice(0, 18000) : "";
+      const studySubject = typeof body?.studySubject === "string" ? body.studySubject.trim().slice(0, 60) : "عام / كل المواد";
       const knowledge = typeof body?.knowledge === "string" ? body.knowledge.slice(0, 14000) : "";
       const images = Array.isArray(body?.images) ? body.images.filter((image) => typeof image === "string" && /^data:image[/](png|jpeg|jpg|webp|gif);base64,/.test(image) && image.length <= 5_500_000).slice(0, 4) : [];
       const history = Array.isArray(body?.messages)
@@ -190,7 +191,10 @@ SCIENTIFIC ACCURACY: For mathematics, physics, chemistry, and numerical problems
         : agent === 'educator'
           ? agentPrompts[agent] + identityAndAccuracy + quality + '\n\nNo external reference excerpts were available for this question. Teach from established knowledge and do not claim that you retrieved a source.'
           : agentPrompts[agent] + identityAndAccuracy + quality;
-      const requestMessages = [{ role: "system", content: systemPrompt }, ...history];
+      const studyModeInstructions = agent === "tutor"
+        ? "\n\nSTUDY TUTOR MODE: You are the learner's dedicated study assistant. The selected subject is: " + studySubject + ". Keep explanations aligned with that subject when relevant. Reply in the user's language, normally Arabic for Arabic questions. Teach clearly in small steps; define symbols and terms; for math/science show givens, required quantity, suitable law, substitution, units, and a quick check. Never invent textbook/page citations or claim to have read files that were not supplied. If the learner asks for practice, give one question at a time and wait for their answer before revealing the solution. If they ask for a direct answer, answer directly then explain briefly. Encourage understanding, not rote copying."
+        : "";
+      const requestMessages = [{ role: "system", content: systemPrompt + studyModeInstructions }, ...history];
       if (requestedProvider !== "cloudflare") {
         const external = await runExternalChat(requestedProvider, requestMessages, env, agent);
         return jsonResponse({ text: external.text, model: external.model, provider: external.provider, usage: null }, {}, origin);

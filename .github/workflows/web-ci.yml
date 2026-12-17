@@ -1,7 +1,7 @@
 name: EMP AI Web Build
 on:
   push:
-    branches: [main, feat/emp-ai-standalone-android]
+    branches: [main, feat/emp-ai-standalone-android, feat/emp-learn-study-workspace]
     paths:
       - "app/**"
       - "lib/**"

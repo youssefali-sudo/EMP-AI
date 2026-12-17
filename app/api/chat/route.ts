@@ -34,6 +34,7 @@ export async function POST(request: Request) {
     fileText?: unknown;
     knowledge?: unknown;
     provider?: unknown;
+    studySubject?: unknown;
   };
 
   try {
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
 
   const agent = typeof body.agent === "string" && body.agent in agents ? body.agent as AgentId : "general";
   const provider: ProviderId = "cloudflare";
+  const studySubject = typeof body.studySubject === "string" ? body.studySubject.trim().slice(0, 60) : "عام / كل المواد";
   const history = Array.isArray(body.messages)
     ? body.messages.slice(-20).filter((item): item is { role: "user" | "assistant"; content: string } =>
         !!item && typeof item === "object" &&
@@ -61,6 +63,13 @@ export async function POST(request: Request) {
   const fileText = typeof body.fileText === "string" ? body.fileText.slice(0, 18000) : "";
   const knowledge = typeof body.knowledge === "string" ? body.knowledge.slice(0, 14000) : "";
 
+  const engineMessage = agent === "tutor"
+    ? `[وضع المساعد الدراسي]
+المادة المختارة: ${studySubject}
+أنت مدرس EMP AI. اشرح بلغة الطالب وبخطوات قصيرة، وعرّف الرموز والمصطلحات. في المسائل العلمية اكتب المعطيات والمطلوب والقانون والتعويض والوحدات والتحقق من النتيجة. لا تخترع مصادر أو أرقام صفحات أو تدّعِ قراءة ملفات غير مرفقة. عند طلب التدريب أعط سؤالًا واحدًا وانتظر إجابة الطالب قبل كشف الحل. إذا طلب الإجابة المباشرة فأجب ثم وضّح باختصار.
+سؤال الطالب: ${message}`
+    : message;
+
   const configuredUrl = process.env.EMP_AI_ENGINE_URL?.trim();
   const engineUrl = (configuredUrl || ENGINE_FALLBACK).replace(/\/+$/, "");
   const chatUrl = engineUrl.endsWith("/api/chat") ? engineUrl : engineUrl + "/api/chat";
@@ -72,7 +81,7 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
         "Origin": "https://emp-ai-eight.vercel.app"
       },
-      body: JSON.stringify({ message, messages: history, agent, provider, images, fileText, knowledge }),
+      body: JSON.stringify({ message: engineMessage, messages: history, agent, provider, studySubject, images, fileText, knowledge }),
       cache: "no-store",
       signal: AbortSignal.timeout(95000)
     });
