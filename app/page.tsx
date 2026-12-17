@@ -208,6 +208,17 @@ export default function Home() {
 
   useEffect(() => {
     if (!historyLoaded) return;
+    localStorage.setItem("emp-ai-study-subject", studySubject);
+  }, [studySubject, historyLoaded]);
+
+  useEffect(() => {
+    if (!historyLoaded) return;
+    const savedSubject = localStorage.getItem("emp-ai-study-subject");
+    if (savedSubject) setStudySubject(savedSubject);
+  }, [historyLoaded]);
+
+  useEffect(() => {
+    if (!historyLoaded) return;
     localStorage.setItem("emp-ai-conversations", JSON.stringify(conversations));
     localStorage.setItem("emp-ai-active-chat-id", activeChatId);
   }, [conversations, activeChatId, historyLoaded]);
@@ -725,6 +736,7 @@ export default function Home() {
           </div>}
           <div className="composer-wrap">
             <div className="agent-bar"><span><Bot size={15}/> {activeLanguage==="ar"?"المساعد الدراسي":"AI STUDY MODE"}</span><select value={selectedAgent} onChange={e=>setSelectedAgent(e.target.value as AgentId)}>{agents.map(agent=><option key={agent.id} value={agent.id}>{agent.icon} {activeLanguage==="ar"?agent.ar:agent.en}</option>)}</select><span className="engine-unified"><span className="engine-pulse"/> EMP CORE <small>{activeLanguage==="ar"?"محرك موحّد":"UNIFIED ENGINE"}</small></span>{selectedAgent === "tutor" && <label className="study-subject-picker"><GraduationCap size={14}/><select value={studySubject} onChange={e=>setStudySubject(e.target.value)} aria-label="المادة الدراسية"><option>عام / كل المواد</option><option>الفيزياء</option><option>الكيمياء</option><option>الرياضيات</option><option>الأحياء</option><option>اللغة العربية</option><option>اللغة الإنجليزية</option><option>التاريخ</option><option>الجغرافيا</option></select></label>}<small>{selectedAgent === "tutor" ? (activeLanguage==="ar" ? "شرح مبسط مع أمثلة وتدريب" : "Step-by-step teaching and practice") : agents.find(a=>a.id===selectedAgent)?.desc}</small></div>
+            {selectedAgent === "tutor" && <div className="study-quick-actions"><button onClick={()=>send("اشرح لي الفكرة ببساطة مع مثال.")}>شرح مبسط</button><button onClick={()=>send("حل المسألة خطوة بخطوة مع الوحدات.")}>حل خطوة بخطوة</button><button onClick={()=>send("اختبر فهمي بسؤال واحد وانتظر إجابتي.")}>اختبرني</button><button onClick={()=>send("لخّص أهم النقاط والقوانين.")}>ملخص سريع</button></div>}
             <div className="composer"><input ref={fileInputRef} type="file" hidden accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml" onChange={e=>{handleChatFile(e.target.files?.[0]);e.currentTarget.value="";}}/><input ref={audioInputRef} type="file" hidden accept="audio/*" onChange={e=>{handleAudioFile(e.target.files?.[0]);e.currentTarget.value="";}}/>{pendingAttachment&&<div className="pending-attachment"><span>{pendingAttachment.name}</span><button onClick={()=>setPendingAttachment(null)} aria-label="Remove attachment"><X size={14}/></button></div>}{mediaBusy&&<div className="pending-attachment">جارٍ تجهيز المرفق…</div>}<textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={selectedAgent==="tutor" && activeLanguage==="ar" ? "اسأل عن درس أو مسألة أو اطلب اختبارًا قصيرًا..." : locale.placeholder} rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach image, video, or text file" onClick={()=>fileInputRef.current?.click()}><Paperclip size={17}/><span>{locale.attach}</span></button><button title="Choose an image" onClick={()=>fileInputRef.current?.click()}><ImageIcon size={17}/><span>{locale.image}</span></button><button title="Transcribe audio" onClick={()=>audioInputRef.current?.click()}><Mic size={17}/><span>{locale.voice}</span></button></div><button className="send" onClick={()=>send()} disabled={(!prompt.trim()&&!pendingAttachment)||busy||mediaBusy} aria-label="Send message">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
             <div className="composer-foot"><span><ShieldCheck size={13}/> {locale.pace}</span><span>{locale.enter}</span></div>
           </div>
