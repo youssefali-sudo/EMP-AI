@@ -24,3 +24,102 @@
 @media(max-width:370px){.study-stats{grid-template-columns:1fr}.study-stat{display:grid;grid-template-columns:32px 1fr;column-gap:10px;align-items:center}.study-stat-icon{grid-row:span 2;margin:0}.study-stat small,.study-stat b,.study-stat em{grid-column:2}.study-subject-grid{grid-template-columns:1fr}}
 
 .study-add-task{display:flex;gap:7px;margin-top:12px}.study-add-task input{min-width:0;flex:1;height:36px;padding:0 10px;border:1px solid #34343c;border-radius:9px;background:#19191f;color:#f4f4f5;font:10px 'Cairo',sans-serif;outline:0}.study-add-task input:focus{border-color:#6366f1}.study-add-task button{display:inline-flex;align-items:center;gap:5px;padding:0 11px;border:1px solid #39396b;border-radius:9px;background:#22223c;color:#c7c7ff;font:700 10px 'Cairo',sans-serif;cursor:pointer}.study-add-task button:disabled{opacity:.4;cursor:not-allowed}
+
+
+/* EMP Study Space — focused, readable workspace refresh */
+.study-app {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(99,102,241,.10), transparent 34rem),
+    radial-gradient(ellipse at 88% 8%, rgba(14,165,233,.08), transparent 30rem),
+    #f6f8fc;
+  color: #172033;
+}
+.study-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(255,255,255,.88);
+  border-bottom: 1px solid rgba(148,163,184,.22);
+  box-shadow: 0 8px 30px rgba(15,23,42,.035);
+  backdrop-filter: blur(18px);
+}
+.study-brand-mark {
+  box-shadow: 0 8px 22px rgba(79,70,229,.25);
+}
+.study-rail {
+  border-inline-start: 1px solid rgba(148,163,184,.18);
+  background: rgba(255,255,255,.82);
+  backdrop-filter: blur(16px);
+}
+.study-rail-item {
+  min-height: 46px;
+  border: 1px solid transparent;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.study-rail-item:hover { transform: translateX(-2px); background: #f1f5ff; }
+.study-rail-item.active {
+  border-color: rgba(99,102,241,.16);
+  box-shadow: 0 8px 22px rgba(79,70,229,.08);
+}
+.study-panel, .study-stat, .study-subject-card, .study-resume-card {
+  border: 1px solid rgba(148,163,184,.22);
+  box-shadow: 0 12px 34px rgba(15,23,42,.045);
+  transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease;
+}
+.study-panel:hover, .study-stat:hover {
+  box-shadow: 0 18px 42px rgba(15,23,42,.075);
+}
+.study-subject-card:hover, .study-resume-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(99,102,241,.28);
+  box-shadow: 0 16px 34px rgba(79,70,229,.09);
+}
+.study-heading h1 { letter-spacing: -.035em; }
+.study-heading p { max-width: 66ch; line-height: 1.9; }
+.study-stat b, .study-clock-inner > span { font-variant-numeric: tabular-nums; }
+.study-task { min-height: 42px; }
+.study-task:focus-within, .study-add-task input:focus, .study-chat-input:focus-within {
+  outline: 3px solid rgba(99,102,241,.14);
+  outline-offset: 2px;
+}
+.study-primary-btn {
+  box-shadow: 0 8px 18px rgba(79,70,229,.18);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.study-primary-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(79,70,229,.24);
+}
+.study-notice { border: 1px solid rgba(245,158,11,.22); }
+.study-chat-list { scroll-behavior: smooth; }
+.study-chat-list p, .study-saved-note { line-height: 1.95; overflow-wrap: anywhere; }
+.study-empty { max-width: 680px; margin-inline: auto; }
+@media (max-width: 760px) {
+  .study-topbar { padding-inline: 14px; }
+  .study-layout { display: block; }
+  .study-rail {
+    position: sticky;
+    top: var(--study-topbar-height, 64px);
+    z-index: 40;
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 9px 12px;
+    border-inline: 0;
+    border-bottom: 1px solid rgba(148,163,184,.2);
+    scrollbar-width: none;
+  }
+  .study-rail::-webkit-scrollbar { display: none; }
+  .study-rail-label, .study-rail-note { display: none; }
+  .study-rail-item { flex: 0 0 auto; white-space: nowrap; }
+  .study-main { padding: 20px 14px 36px; }
+  .study-heading { align-items: flex-start; gap: 12px; }
+  .study-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-app *, .study-app *::before, .study-app *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
