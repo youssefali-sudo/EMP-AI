@@ -412,3 +412,83 @@ textarea{color:#f1f6ff}textarea::placeholder{color:#7489ad}
   .suggestions{margin-bottom:8px}
 }
 @media(prefers-reduced-motion:reduce){.hero-visual svg,.halo-b{animation:none!important}}
+
+
+/* EMP Study — charcoal, indigo and teal learning theme */
+:root{
+  color-scheme:dark;
+  --ink:#f4f4f5;
+  --muted:#a1a1aa;
+  --line:#27272a;
+  --blue:#6366f1;
+  --purple:#818cf8;
+  --cyan:#14b8a6;
+}
+html,body{background:#09090b!important;color:#f4f4f5!important}
+.shell,.main-area,.content{background:#09090b!important;color:#f4f4f5!important}
+.sidebar{background:#101014!important;border-color:#27272a!important}
+.topbar{background:rgba(15,15,19,.94)!important;border-color:#27272a!important;color:#e4e4e7!important}
+.crumb{color:#a1a1aa!important}.crumb b{color:#f4f4f5!important}
+.status{color:#a1a1aa!important}.status span{background:#14b8a6!important;box-shadow:0 0 0 3px #14b8a622!important}
+.icon-button,.language-picker,.language-picker select{background:#18181b!important;border-color:#303036!important;color:#d4d4d8!important}
+.new-chat{background:#1b1b2c!important;border-color:#3c3c70!important;color:#c7c7ff!important}
+.side-label,.history-heading{color:#71717a!important}
+nav button{color:#a1a1aa!important}
+nav button:hover,nav .nav-active{background:#202034!important;color:#c7c7ff!important}
+.nav-dot{background:#14b8a6!important}
+.upgrade-card{background:linear-gradient(145deg,#18181b,#17172a)!important;border-color:#30303a!important;color:#f4f4f5!important}
+.upgrade-card p,.profile small{color:#a1a1aa!important}
+.avatar{background:#27264d!important;color:#c7c7ff!important}
+h1,.emp-welcome .hero-intro h1{color:#f4f4f5!important}
+.hero-copy{color:#a1a1aa!important}
+.hero-orb{opacity:.18!important}
+.orb-one{background:#6366f1!important}.orb-two{background:#14b8a6!important}.orb-three{background:#818cf8!important}
+.eyebrow{color:#a1a1aa!important}.eyebrow-spark{color:#818cf8!important}.eyebrow-line{background:#3f3f46!important}
+.composer{background:#121215!important;border-color:#303036!important;box-shadow:0 16px 42px #0008,inset 0 1px #ffffff08!important}
+.composer:focus-within{border-color:#6366f1!important;box-shadow:0 0 0 3px #6366f122,0 16px 42px #0008!important}
+.composer textarea{color:#f4f4f5!important}.composer textarea::placeholder{color:#71717a!important}
+.tool-group button{background:#1b1b20!important;border-color:#303036!important;color:#a1a1aa!important}
+.tool-group button:hover{border-color:#6366f1!important;color:#c7c7ff!important}
+.send,.study-primary-btn{background:linear-gradient(135deg,#6366f1,#4f46e5)!important;box-shadow:0 6px 18px #6366f133!important}
+.composer-foot,.capabilities{color:#71717a!important}
+.suggestion-heading{color:#a1a1aa!important}
+.suggestion{background:#121215!important;border-color:#303036!important;color:#f4f4f5!important}
+.suggestion b{color:#f4f4f5!important}.suggestion small{color:#a1a1aa!important}
+.suggestion-icon{background:#22223a!important;color:#a5b4fc!important}
+.suggestion:hover{background:#1b1b2c!important;border-color:#6366f1!important}
+.agent-bar{color:#a1a1aa!important}
+.agent-bar select,.study-subject-picker select{background:#18181b!important;border-color:#3f3f46!important;color:#e4e4e7!important}
+.agent-bar select:focus,.study-subject-picker select:focus{border-color:#6366f1!important;box-shadow:0 0 0 3px #6366f122!important}
+.engine-unified{color:#c7c7ff!important;background:#1b1b2d!important;border-color:#383866!important}
+.engine-pulse{background:#14b8a6!important;box-shadow:0 0 10px #14b8a6!important}
+.conversation-toolbar{border-color:#27272a!important;color:#a1a1aa!important}
+.conversation-toolbar button,.message-actions button,.conversation-toolbar .import-backup{background:#18181b!important;border-color:#303036!important;color:#a1a1aa!important}
+.conversation-toolbar button:hover,.message-actions button:hover{border-color:#6366f1!important;color:#c7c7ff!important}
+.user-message b,.assistant-body>b{color:#f4f4f5!important}
+.user-message p,.assistant-body .answer-text{color:#e4e4e7!important}
+.message-avatar,.answer-logo{background:#22223a!important;color:#c7c7ff!important}
+.answer-card{background:#121215!important;border-color:#303036!important;color:#f4f4f5!important}
+.answer-text{color:#e4e4e7!important}
+.loading-note{color:#a5b4fc!important}.spinner{border-color:#37375d!important;border-top-color:#818cf8!important}
+.error-note,.auth-message{color:#fbbf24!important}
+.footer{background:#09090b!important;border-color:#27272a!important;color:#71717a!important}
+.footer a{color:#a1a1aa!important}
+.workspace-panel,.workspace-card,.workspace-empty{color:#f4f4f5!important}
+.workspace-card,.workspace-empty{background:#121215!important;border-color:#303036!important}
+.workspace-heading p{color:#a1a1aa!important}
+.workspace-primary{background:#6366f1!important;color:#fff!important}
+.auth-backdrop{background:#000b!important}
+.auth-modal{background:#121215!important;border-color:#303036!important;color:#f4f4f5!important}
+.auth-modal>p,.auth-modal>label{color:#a1a1aa!important}
+.auth-modal input{background:#18181b!important;border-color:#3f3f46!important;color:#f4f4f5!important}
+.auth-submit{background:#6366f1!important}
+.auth-close{background:#27272a!important;color:#d4d4d8!important}
+.study-subject-picker{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #3f3f46;border-radius:9px;background:#18181b;color:#14b8a6}
+.study-subject-picker select{max-width:140px;padding:5px 4px;border:0!important;outline:0;font:600 10px 'Cairo',sans-serif}
+.study-subject-picker select:focus{box-shadow:none!important}
+.retry-button{background:#2b2115!important;border-color:#6b4a20!important;color:#fbbf24!important}
+@media(max-width:650px){
+  .sidebar{background:#101014!important;border-color:#27272a!important}
+  .topbar{background:rgba(15,15,19,.96)!important}
+  .study-subject-picker{width:100%;justify-content:flex-start}
+}
