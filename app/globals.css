@@ -1255,3 +1255,7 @@ body:has(.shell.web-experience){overflow:hidden;background:#eef1f4!important}
  .shell.web-experience.chat-focus .composer-wrap{padding-bottom:max(8px,env(safe-area-inset-bottom))!important}
  .shell.web-experience.chat-focus .agent-bar{margin-bottom:6px!important}
 }
+
+/* Ensure the right rail is hidden in focus mode (it lives inside main-area). */
+.shell.web-experience.chat-focus>.main-area>.web-insights-panel{display:none!important}
+.shell.web-experience.chat-focus>.main-area>.content{width:100%!important;max-width:none!important}
