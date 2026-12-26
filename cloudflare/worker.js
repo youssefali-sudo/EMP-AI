@@ -104,6 +104,24 @@ function isStemQuestion(text) {
     keywords.some((keyword) => lower.includes(keyword));
 }
 
+async function verifySupabaseUser(request, env) {
+  const authorization = request.headers.get("Authorization") || "";
+  const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\\/+$/, "");
+  const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || "");
+  if (!token || !supabaseUrl || !publishableKey) return false;
+  try {
+    const response = await fetch(supabaseUrl + "/auth/v1/user", {
+      method: "GET",
+      headers: { "apikey": publishableKey, "Authorization": "Bearer " + token },
+      signal: AbortSignal.timeout(6000)
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 function rateLimit(request) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const now = Date.now();
@@ -141,6 +159,7 @@ export default {
     if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, { status: 405 }, origin);
     if (!origin) return jsonResponse({ error: "Forbidden" }, { status: 403 }, origin);
     if (!rateLimit(request)) return jsonResponse({ error: "طلبات كثيرة خلال دقيقة. انتظر قليلًا ثم حاول مجددًا." }, { status: 429 }, origin);
+    if (!(await verifySupabaseUser(request, env))) return jsonResponse({ error: "يجب تسجيل الدخول بحساب EMP AI صالح لاستخدام المحرك." }, { status: 401 }, origin);
 
     try {
       const body = await request.json();
