@@ -1,3 +1,5 @@
+import { createClient } from "@supabase/supabase-js";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -26,6 +28,17 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const authorization = request.headers.get("Authorization") || "";
+  const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return Response.json({ error: "خدمة تسجيل الدخول غير مضبوطة على الخادم." }, { status: 503 });
+  }
+  if (!accessToken) return Response.json({ error: "يجب تسجيل الدخول لاستخدام EMP AI." }, { status: 401 });
+  const authClient = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: authData, error: authError } = await authClient.auth.getUser(accessToken);
+  if (authError || !authData.user) return Response.json({ error: "جلسة الدخول غير صالحة أو انتهت. سجّل الدخول مرة أخرى." }, { status: 401 });
   let body: {
     message?: unknown;
     messages?: unknown;
