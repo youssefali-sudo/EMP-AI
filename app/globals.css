@@ -546,3 +546,45 @@ h1,.emp-welcome .hero-intro h1{color:#f4f4f5!important}
 .font-large .answer-text{font-size:16px}
 .font-large textarea{font-size:16px}
 @media(max-width:650px){.settings-modal{padding:18px;border-radius:17px}.settings-grid{grid-template-columns:1fr;gap:10px}.settings-head h2{font-size:19px}.settings-foot{align-items:flex-start}}
+
+
+/* Mandatory account gate */
+.auth-gate {
+  min-height: 100svh;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: #10234b;
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(59,130,246,.16), transparent 38%),
+    radial-gradient(ellipse at 88% 82%, rgba(139,92,246,.13), transparent 36%),
+    linear-gradient(145deg, #f8fbff 0%, #edf3ff 52%, #f8faff 100%);
+}
+.auth-gate-card {
+  width: min(100%, 440px);
+  margin: 0;
+  border: 1px solid rgba(94,130,190,.22);
+  border-radius: 26px;
+  padding: 34px;
+  background: rgba(255,255,255,.94);
+  box-shadow: 0 28px 90px rgba(20,48,100,.14);
+  backdrop-filter: blur(18px);
+}
+.auth-gate-card h1 { margin: 14px 0 4px; font-size: 30px; letter-spacing: -.05em; }
+.auth-gate-card h2 { margin: 14px 0 8px; font-size: 25px; line-height: 1.3; }
+.auth-gate-card p { color: #64748b; line-height: 1.8; margin: 0 0 24px; }
+.auth-gate-kicker { display: block; margin-top: 18px; color: #5272ad; font-size: 10px; font-weight: 800; letter-spacing: .2em; }
+.auth-gate-card label { display: grid; gap: 8px; margin: 15px 0; color: #334155; font-size: 13px; font-weight: 700; }
+.auth-gate-card label input { width: 100%; min-height: 48px; border: 1px solid #dbe4f2; border-radius: 12px; padding: 0 14px; color: #10234b; background: #f8faff; outline: none; }
+.auth-gate-card label input:focus { border-color: #477ce0; box-shadow: 0 0 0 3px rgba(71,124,224,.12); }
+.auth-gate-card .auth-submit { width: 100%; min-height: 48px; margin-top: 12px; border: 0; border-radius: 13px; background: linear-gradient(110deg,#2457b8,#6c4de6); color: white; font-weight: 800; }
+.auth-gate-card .auth-submit:disabled { opacity: .45; cursor: not-allowed; }
+.auth-gate-card .auth-switch { display: block; width: 100%; margin-top: 16px; color: #315eae; }
+.auth-gate-card .auth-message { margin: 12px 0; padding: 11px 13px; border-radius: 11px; background: #fff1f2; color: #a11b35; font-size: 13px; line-height: 1.6; }
+.auth-gate-card .auth-config-note { display: block; margin-top: 14px; color: #a11b35; line-height: 1.6; }
+@media (max-width: 520px) {
+  .auth-gate { padding: 16px; }
+  .auth-gate-card { padding: 26px 21px; border-radius: 21px; }
+  .auth-gate-card h2 { font-size: 22px; }
+}
