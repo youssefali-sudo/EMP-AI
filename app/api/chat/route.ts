@@ -130,7 +130,8 @@ ${message}`;
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Origin": "https://emp-ai-eight.vercel.app"
+        "Origin": "https://emp-ai-eight.vercel.app",
+        "Authorization": request.headers.get("Authorization") || ""
       },
       body: JSON.stringify({ message: engineMessage, messages: history, agent, provider, studySubject, responseLanguage, detailLevel, visualMode, images, fileText, knowledge }),
       cache: "no-store",
