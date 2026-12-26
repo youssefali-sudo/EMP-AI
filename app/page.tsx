@@ -37,6 +37,7 @@ const suggestions = [
 export default function Home() {
   const supabase = getSupabaseBrowserClient();
   const [authUser,setAuthUser] = useState<SupabaseUser | null>(null);
+  const [authChecked,setAuthChecked] = useState(false);
   const [authOpen,setAuthOpen] = useState(false);
   const [authMode,setAuthMode] = useState<"signin"|"signup">("signin");
   const [authEmail,setAuthEmail] = useState("");
@@ -232,13 +233,25 @@ export default function Home() {
   }, [conversations, activeChatId, historyLoaded]);
 
   useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setAuthUser(data.session?.user ?? null));
+    if (!supabase) {
+      setAuthMessage("إعدادات تسجيل الدخول غير مكتملة. أضف NEXT_PUBLIC_SUPABASE_URL و NEXT_PUBLIC_SUPABASE_ANON_KEY في إعدادات النشر.");
+      setAuthChecked(true);
+      return;
+    }
+    let active = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) setAuthMessage("تعذر التحقق من جلسة الدخول: " + error.message);
+      setAuthUser(data.session?.user ?? null);
+      setAuthChecked(true);
+    }).catch(() => { if (active) { setAuthUser(null); setAuthChecked(true); } });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setAuthUser(session?.user ?? null);
+      setAuthChecked(true);
       setCloudReady(false);
+      if (!session) { setMessages([]); setStarted(false); }
     });
-    return () => subscription.unsubscribe();
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
@@ -528,7 +541,10 @@ export default function Home() {
     setMediaBusy(true); setError("");
     try {
       const audio = await readFileData(file);
-      const res = await fetch("/api/transcribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ audio }) });
+      if (!supabase || !authUser) { setAuthOpen(true); throw new Error("سجّل الدخول أولًا لاستخدام EMP AI."); }
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) { setAuthUser(null); setAuthOpen(true); throw new Error("انتهت جلسة الدخول. سجّل الدخول مرة أخرى."); }
+      const res = await fetch("/api/transcribe", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token }, body: JSON.stringify({ audio }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "تعذر تحويل الصوت إلى نص.");
       setPrompt(current => current ? current + "\n" + data.text : data.text);
@@ -538,6 +554,9 @@ export default function Home() {
 
   async function send(value=prompt, retry=false, historyOverride?: ChatMessage[]) {
     const text=value.trim();
+    if (!supabase || !authUser) { setAuthOpen(true); setError("سجّل الدخول أولًا لاستخدام EMP AI."); return; }
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) { setAuthUser(null); setAuthOpen(true); setError("انتهت جلسة الدخول. سجّل الدخول مرة أخرى."); return; }
     if((!text && !pendingAttachment) || busy) return;
     const attachment = retry ? null : pendingAttachment;
     const attachmentLabel = attachment ? "\n[مرفق: " + attachment.name + "]" : "";
@@ -558,7 +577,7 @@ export default function Home() {
           ).join("\n\n").slice(0, 14000);
         }
       }
-      const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer " + session.access_token},body:JSON.stringify({
         message: text || "حلّل المرفق المرسل.",
         messages: nextMessages,
         agent: selectedAgent,
@@ -692,6 +711,24 @@ export default function Home() {
       if (supabase && authUser) supabase.from("conversations").delete().eq("id", id);
     }
   }
+
+  if (!authChecked) return <main className="auth-gate" dir="auto"><div className="auth-gate-card"><div className="auth-mark"><Sparkles size={21}/></div><h1>EMP AI</h1><p>جارٍ التحقق من تسجيل الدخول…</p></div></main>;
+  if (!authUser) return (
+    <main className="auth-gate" dir="auto">
+      <section className="auth-modal auth-gate-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <div className="auth-mark"><Sparkles size={21}/></div>
+        <span className="auth-gate-kicker">EMP AI · THINK BEYOND</span>
+        <h2 id="auth-title">{authMode === "signup" ? "أنشئ حساب EMP AI" : "تسجيل الدخول إلى EMP AI"}</h2>
+        <p>{authMode === "signup" ? "أنشئ حسابك للبدء واستخدام جميع أدوات EMP AI." : "سجّل الدخول للمتابعة إلى المساعد الذكي ومساحة عملك."}</p>
+        <label>البريد الإلكتروني<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label>
+        <label>كلمة المرور<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="6 أحرف على الأقل" autoComplete={authMode === "signup" ? "new-password" : "current-password"}/></label>
+        {authMessage && <div className="auth-message">{authMessage}</div>}
+        <button className="auth-submit" disabled={authBusy || !authEmail.trim() || authPassword.length < 6 || !supabase} onClick={submitAuth}>{authBusy ? "جارٍ التحقق…" : authMode === "signup" ? "إنشاء حساب" : "تسجيل الدخول"}</button>
+        <button className="auth-switch" onClick={()=>{setAuthMode(authMode === "signup" ? "signin" : "signup");setAuthMessage("");}}>{authMode === "signup" ? "لديك حساب بالفعل؟ سجّل الدخول" : "مستخدم جديد؟ أنشئ حسابًا"}</button>
+        {!supabase && <small className="auth-config-note">خدمة تسجيل الدخول غير مضبوطة بعد. يلزم إعداد Supabase قبل استخدام EMP AI.</small>}
+      </section>
+    </main>
+  );
 
   return <main className={`shell ${theme === "dark" ? "theme-dark" : ""} font-${fontScale}`} lang={activeLanguage} dir={rtl ? "rtl" : "ltr"}>
     {showBoot && <div className="boot-screen" role="status" aria-live="polite"><div className="boot-grid"/><div className="boot-content"><div className="boot-emblem"><div className="boot-orbit orbit-a"/><div className="boot-orbit orbit-b"/><div className="boot-bot"><span className="bot-antenna"/><span className="bot-eye eye-left"/><span className="bot-eye eye-right"/><span className="bot-mouth"/></div></div><div className="boot-kicker">NEXT-GEN INTELLIGENCE</div><div className="boot-title">EMP <span>AI</span></div><div className="boot-message">جاري تجهيز موقع EMP AI</div><div className="boot-subtitle">نجهّز لك مساحة أذكى للإبداع والإنجاز</div><div className="boot-progress"><i/></div><div className="boot-status"><span/> INITIALIZING CORE SYSTEMS</div></div><div className="boot-corner boot-left">EMP / CORE 01</div><div className="boot-corner boot-right">INTELLIGENCE IN MOTION</div></div>}
