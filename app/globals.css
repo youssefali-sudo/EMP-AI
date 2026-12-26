@@ -1203,3 +1203,55 @@ body:has(.shell.web-experience){overflow:hidden;background:#eef1f4!important}
  .shell.web-experience .suggestion{padding:9px!important}
  .shell.web-experience .agent-bar .engine-unified{display:none!important}
 }
+
+
+/* Distraction-free chat: when a conversation is open, show only the conversation. */
+.shell.web-experience.chat-focus{
+ display:block!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+ min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ overflow:hidden!important;background:#f5f8fc!important;
+}
+.shell.web-experience.chat-focus>.web-global-nav,
+.shell.web-experience.chat-focus>.sidebar,
+.shell.web-experience.chat-focus>.scrim,
+.shell.web-experience.chat-focus>.web-insights-panel{display:none!important}
+.shell.web-experience.chat-focus>.main-area{
+ display:block!important;width:100%!important;height:100%!important;min-height:0!important;
+ max-height:none!important;padding:0!important;margin:0!important;overflow:hidden!important;
+ background:transparent!important;
+}
+.shell.web-experience.chat-focus .main-area>.topbar{display:none!important}
+.shell.web-experience.chat-focus .main-area>.content{
+ display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;
+ min-height:0!important;max-height:none!important;margin:0!important;padding:20px clamp(14px,4vw,56px)!important;
+ overflow:hidden!important;border:0!important;border-radius:0!important;background:#f5f8fc!important;
+}
+.shell.web-experience.chat-focus .hero.chat-hero{
+ display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+ width:min(100%,1100px)!important;height:100%!important;min-height:0!important;
+ margin:0 auto!important;padding:0!important;gap:12px!important;justify-content:flex-end!important;
+}
+.shell.web-experience.chat-focus .conversation{
+ display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+ width:100%!important;max-width:1100px!important;min-height:0!important;height:100%!important;
+ margin:0 auto!important;overflow-y:auto!important;padding:8px 4px 22px!important;
+}
+.shell.web-experience.chat-focus .conversation-toolbar{
+ position:sticky!important;top:0!important;z-index:4!important;
+ background:#f5f8fcf2!important;backdrop-filter:blur(12px)!important;
+}
+.shell.web-experience.chat-focus .composer-wrap{
+ flex:0 0 auto!important;width:min(100%,1100px)!important;max-width:1100px!important;
+ margin:0 auto!important;padding:0 0 max(8px,env(safe-area-inset-bottom))!important;
+}
+.shell.web-experience.chat-focus .composer{width:100%!important}
+.shell.web-experience.chat-focus .agent-bar{max-width:1100px!important;margin:0 auto 8px!important}
+.shell.web-experience.chat-focus .composer-foot{max-width:1100px!important;margin:6px auto 0!important}
+@media(max-width:760px){
+ .shell.web-experience.chat-focus .main-area>.content{padding:8px 10px max(8px,env(safe-area-inset-bottom))!important}
+ .shell.web-experience.chat-focus .hero.chat-hero{gap:8px!important}
+ .shell.web-experience.chat-focus .conversation{padding:4px 1px 14px!important}
+ .shell.web-experience.chat-focus .conversation-toolbar{padding:8px 2px!important}
+ .shell.web-experience.chat-focus .composer-wrap{padding-bottom:max(8px,env(safe-area-inset-bottom))!important}
+ .shell.web-experience.chat-focus .agent-bar{margin-bottom:6px!important}
+}
