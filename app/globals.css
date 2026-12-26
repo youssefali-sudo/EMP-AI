@@ -588,3 +588,83 @@ h1,.emp-welcome .hero-intro h1{color:#f4f4f5!important}
   .auth-gate-card { padding: 26px 21px; border-radius: 21px; }
   .auth-gate-card h2 { font-size: 22px; }
 }
+
+
+/* EMP AI WEB — premium midnight / electric blue identity.
+   Scoped to web-experience so Android retains its own visual system. */
+.auth-gate.web-experience{position:relative;isolation:isolate;overflow:hidden;color:#f4f7ff;background:radial-gradient(ellipse at 15% 18%,#2669ff3b,transparent 38%),radial-gradient(ellipse at 88% 78%,#7d4bff30,transparent 36%),radial-gradient(ellipse at 50% 110%,#00bed918,transparent 45%),#070b16}
+.auth-gate.web-experience:before,.auth-gate.web-experience:after{content:"";position:absolute;z-index:-1;pointer-events:none;border:1px solid #7ba7ff17;border-radius:50%;width:min(74vw,760px);aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 90px #246bff0b,inset 0 0 90px #246bff09}
+.auth-gate.web-experience:after{width:min(58vw,580px);border-color:#a78bfa1c}
+.auth-gate.web-experience .auth-gate-card{position:relative;overflow:hidden;width:min(100%,465px);padding:38px 36px;border:1px solid #8bb5ff30;border-radius:28px;color:#f5f8ff;background:linear-gradient(145deg,#111c34f5,#0a101ff7);box-shadow:0 34px 110px #0009,0 0 70px #286bff18,inset 0 1px #ffffff12;backdrop-filter:blur(24px);animation:empWebCardIn .65s cubic-bezier(.2,.8,.2,1) both}
+.auth-gate.web-experience .auth-gate-card:before{content:"";position:absolute;left:12%;right:12%;top:0;height:1px;background:linear-gradient(90deg,transparent,#70a8ff,#b49aff,transparent);box-shadow:0 0 24px #6e9eff}
+.auth-gate.web-experience .auth-mark{width:54px;height:54px;display:grid;place-items:center;border-radius:17px;color:#d9e8ff;background:linear-gradient(145deg,#1e5bd8,#6845d8);border:1px solid #a9c7ff66;box-shadow:0 10px 35px #316fff55,inset 0 1px #ffffff55}
+.auth-gate.web-experience .auth-gate-kicker{margin-top:22px;color:#91baff;letter-spacing:.24em;font-size:9px}
+.auth-gate.web-experience .auth-gate-card h2{font-size:27px;letter-spacing:-.8px;color:#f7f9ff}
+.auth-gate.web-experience .auth-gate-card p{color:#aab8d2;font-size:13px;line-height:1.9}
+.auth-gate.web-experience .auth-gate-card label{color:#d5e0f3;font-size:11px;gap:9px}
+.auth-gate.web-experience .auth-gate-card label input{min-height:51px;border-radius:13px;padding:0 15px;color:#f5f8ff;border:1px solid #7892c52e;background:#080f20;transition:border-color .2s,box-shadow .2s,background .2s}
+.auth-gate.web-experience .auth-gate-card label input::placeholder{color:#63728f}
+.auth-gate.web-experience .auth-gate-card label input:focus{border-color:#6599ff;background:#0c1730;box-shadow:0 0 0 4px #4786ff1b,0 0 25px #4786ff14}
+.auth-gate.web-experience .auth-gate-card .auth-submit{min-height:52px;margin-top:16px;border-radius:14px;background:linear-gradient(105deg,#2563eb,#5369ed 52%,#8053e9);box-shadow:0 12px 28px #315fe64a,inset 0 1px #ffffff40;transition:transform .2s,filter .2s,box-shadow .2s}
+.auth-gate.web-experience .auth-gate-card .auth-submit:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 17px 36px #315fe666}
+.auth-gate.web-experience .auth-gate-card .auth-switch{color:#9fc2ff;font-size:12px}
+.auth-gate.web-experience .auth-gate-card .auth-message{background:#4a1b2b;color:#ffc4d1;border:1px solid #a83c5b55}
+.auth-gate.web-experience .auth-gate-card .auth-config-note{color:#ffb7c5}
+.shell.web-experience{--ink:#eef4ff;--muted:#9baecc;--line:#263550;--blue:#5b91ff;--purple:#9b7bff;--cyan:#46d8ee;color:#eef4ff;background:#080d19}
+.shell.web-experience,.shell.web-experience .main-area,.shell.web-experience .content{background:#080d19!important;color:#eef4ff}
+.shell.web-experience .sidebar{background:linear-gradient(180deg,#0e1729,#0a1221)!important;border-color:#243451!important;box-shadow:12px 0 40px #0002}
+.shell.web-experience .topbar{background:#0b1424ef!important;border-color:#263650!important;color:#eaf1ff!important;backdrop-filter:blur(18px)}
+.shell.web-experience .brand-mark{border-color:#75a9ff;color:#c4dcff;box-shadow:0 0 22px #3c82ff40,inset 0 0 0 3px #101a30,inset 0 0 0 4px #6fa6ff}
+.shell.web-experience .brand b,.shell.web-experience h1,.shell.web-experience .crumb b{color:#f2f6ff}
+.shell.web-experience .brand b i{color:#83aaff}
+.shell.web-experience .crumb,.shell.web-experience .status,.shell.web-experience .hero-copy{color:#9bacc8}
+.shell.web-experience .status span{background:#41d6bd;box-shadow:0 0 0 3px #41d6bd22,0 0 14px #41d6bd88}
+.shell.web-experience .icon-button,.shell.web-experience .language-picker,.shell.web-experience .language-picker select{background:#121f34!important;border-color:#2c4264!important;color:#d9e7ff!important}
+.shell.web-experience .new-chat{background:linear-gradient(120deg,#172b4b,#1c2850)!important;border-color:#3c5c91!important;color:#c8dcff!important;box-shadow:inset 0 1px #ffffff0c}
+.shell.web-experience nav button{color:#9fb0cc}
+.shell.web-experience nav button:hover,.shell.web-experience nav .nav-active{color:#d9e7ff;background:linear-gradient(100deg,#1b3154,#202448)!important;box-shadow:inset 2px 0 #76a8ff}
+.shell.web-experience .side-label,.shell.web-experience .history-heading{color:#7488a8}
+.shell.web-experience .upgrade-card{background:linear-gradient(140deg,#142849,#25214b)!important;border-color:#3b5485!important;color:#f2f6ff;box-shadow:0 12px 35px #0003,inset 0 1px #ffffff0c}
+.shell.web-experience .upgrade-card p,.shell.web-experience .profile small{color:#a9bbd8}
+.shell.web-experience .avatar{background:linear-gradient(135deg,#1d5cbd,#6949bd);color:#fff;box-shadow:0 5px 18px #3b6de544}
+.shell.web-experience .emp-welcome .hero-intro h1{color:#f3f7ff!important;text-shadow:0 8px 40px #4b80ff30;letter-spacing:-1.9px}
+.shell.web-experience .hero-copy{color:#aab9d2}
+.shell.web-experience .hero-orb{opacity:.27!important;filter:blur(2px)}
+.shell.web-experience .orb-one{background:#367cff!important}.shell.web-experience .orb-two{background:#16c5d8!important}.shell.web-experience .orb-three{background:#895eff!important}
+.shell.web-experience .eyebrow{color:#a9c6ff}.shell.web-experience .eyebrow-spark{color:#b69aff}.shell.web-experience .eyebrow-line{background:linear-gradient(90deg,#548dff,#9872ff)}
+.shell.web-experience .hero-visual{border:1px solid #6d94d52a;border-radius:30px;background:radial-gradient(ellipse at 50% 46%,#244b8d45,transparent 54%),linear-gradient(145deg,#111e35,#0a1222);box-shadow:0 25px 75px #0004,inset 0 1px #ffffff0c}
+.shell.web-experience .halo-a,.shell.web-experience .halo-b{border-color:#6e9eff30;box-shadow:0 0 55px #3578ff12}
+.shell.web-experience .visual-caption{color:#8faedb}.shell.web-experience .welcome-kicker{color:#9bbdff}.shell.web-experience .welcome-trust{color:#8196b8}
+.shell.web-experience .composer{background:linear-gradient(145deg,#111d31,#0d1728)!important;border:1px solid #344b70!important;box-shadow:0 18px 55px #0005,inset 0 1px #ffffff0d!important;border-radius:22px}
+.shell.web-experience .composer:focus-within{border-color:#699aff!important;box-shadow:0 0 0 4px #548aff18,0 20px 60px #0006!important}
+.shell.web-experience .composer textarea{color:#f1f6ff}.shell.web-experience .composer textarea::placeholder{color:#7589a8}
+.shell.web-experience .tool-group button{background:#17253b!important;border-color:#314765!important;color:#a9bddc!important}
+.shell.web-experience .tool-group button:hover{border-color:#709eff!important;color:#e1ecff!important;background:#203454!important}
+.shell.web-experience .send,.shell.web-experience .study-primary-btn{background:linear-gradient(120deg,#2869e9,#5865ed 58%,#8058e8)!important;box-shadow:0 8px 24px #426cf044,inset 0 1px #ffffff44!important}
+.shell.web-experience .composer-foot,.shell.web-experience .capabilities{color:#7185a4}
+.shell.web-experience .suggestion{background:linear-gradient(145deg,#111d30,#0c1627)!important;border-color:#263b5b!important;color:#eaf1ff!important;box-shadow:0 8px 26px #0002;transition:transform .2s,border-color .2s,background .2s}
+.shell.web-experience .suggestion:hover{transform:translateY(-3px);border-color:#648fe0!important;background:#172744!important}
+.shell.web-experience .suggestion b{color:#eef4ff!important}.shell.web-experience .suggestion small{color:#9aacc8!important}
+.shell.web-experience .suggestion-icon{background:#1c3154!important;color:#9fc2ff!important}
+.shell.web-experience .agent-bar{color:#9eb0cd}
+.shell.web-experience .agent-bar select,.shell.web-experience .study-subject-picker select{background:#121f34!important;border-color:#2e4568!important;color:#e6efff!important}
+.shell.web-experience .engine-unified{color:#c8d9ff!important;background:#172747!important;border-color:#3c5686!important}
+.shell.web-experience .engine-pulse{background:#49ddc5!important;box-shadow:0 0 12px #49ddc5}
+.shell.web-experience .conversation-toolbar{border-color:#263650!important;color:#9aacc8}
+.shell.web-experience .conversation-toolbar button,.shell.web-experience .message-actions button,.shell.web-experience .conversation-toolbar .import-backup{background:#142139!important;border-color:#2c4264!important;color:#a9bdd9!important}
+.shell.web-experience .conversation-toolbar button:hover,.shell.web-experience .message-actions button:hover{border-color:#699aff!important;color:#e1ecff!important}
+.shell.web-experience .answer-card,.shell.web-experience .workspace-card,.shell.web-experience .workspace-empty{background:linear-gradient(145deg,#111d30,#0d1727)!important;border-color:#2b405f!important;color:#eef4ff!important}
+.shell.web-experience .answer-text,.shell.web-experience .user-message p,.shell.web-experience .assistant-body .answer-text{color:#dce7f8!important}
+.shell.web-experience .message-avatar,.shell.web-experience .answer-logo{background:#1b3154!important;color:#a9caff!important}
+.shell.web-experience .loading-note{color:#a9c6ff}.shell.web-experience .spinner{border-color:#30466a;border-top-color:#8eb5ff}
+.shell.web-experience .footer{background:#080d19!important;border-color:#243550!important;color:#778ba9!important}.shell.web-experience .footer a{color:#a9c6ff!important}
+.shell.web-experience .workspace-heading p{color:#9aacc8}.shell.web-experience .workspace-primary{background:linear-gradient(120deg,#2869e9,#7559e8)!important;color:#fff}
+.shell.web-experience .settings-modal{background:#101b2e;border-color:#2c4264;color:#eef4ff}.shell.web-experience .settings-head{border-color:#293d5b}
+.shell.web-experience .settings-head h2{color:#f2f6ff}.shell.web-experience .settings-head p,.shell.web-experience .setting-field small{color:#9aacc8}
+.shell.web-experience .settings-close,.shell.web-experience .setting-field,.shell.web-experience .setting-field select,.shell.web-experience .setting-choice-row button,.shell.web-experience .setting-toggle{background:#142139;border-color:#2e4568;color:#c4d4ed}
+.shell.web-experience .setting-field>span{color:#dce8fa}
+.shell.web-experience .setting-choice-row button.selected,.shell.web-experience .setting-toggle.on{background:#1c3760;border-color:#608ee0;color:#c8ddff}
+.shell.web-experience .settings-foot{border-color:#293d5b;color:#8296b5}.shell.web-experience .settings-foot button{background:linear-gradient(120deg,#2869e9,#7559e8)}
+@keyframes empWebCardIn{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:650px){.auth-gate.web-experience .auth-gate-card{padding:29px 23px;border-radius:23px}.shell.web-experience .sidebar{background:#0d1729!important}.shell.web-experience .topbar{background:#0b1424f5!important}}
+@media(prefers-reduced-motion:reduce){.auth-gate.web-experience .auth-gate-card{animation:none}}
