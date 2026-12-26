@@ -553,48 +553,81 @@ export default function Home() {
   }
 
   async function send(value=prompt, retry=false, historyOverride?: ChatMessage[]) {
-    const text=value.trim();
-    if (!supabase || !authUser) { setAuthOpen(true); setError("سجّل الدخول أولًا لاستخدام EMP AI."); return; }
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.access_token) { setAuthUser(null); setAuthOpen(true); setError("انتهت جلسة الدخول. سجّل الدخول مرة أخرى."); return; }
-    if((!text && !pendingAttachment) || busy) return;
-    const attachment = retry ? null : pendingAttachment;
-    const attachmentLabel = attachment ? "\n[مرفق: " + attachment.name + "]" : "";
-    const visibleText = (text || "حلّل المرفق المرسل.") + attachmentLabel;
-    const nextMessages: ChatMessage[] = retry ? (historyOverride || messages) : [...messages, { role: "user", content: visibleText }];
-    setMessages(nextMessages);
-    if (!retry) { setPrompt(""); setPendingAttachment(null); }
-    setError("");
-    setStarted(true);
+    const text = value.trim();
+    if ((!text && !pendingAttachment) || busy) return;
+    if (!supabase || !authUser) {
+      setAuthOpen(true);
+      setError("سجّل الدخول أولًا لاستخدام EMP AI.");
+      return;
+    }
+
     setBusy(true);
+    setError("");
     try {
-      let knowledge = "";
-      if (supabase) {
-        const lookup = await supabase.rpc("search_emp_knowledge", { search_query: text || "شرح المرفق", limit_count: 8 });
-        if (!lookup.error && Array.isArray(lookup.data)) {
-          knowledge = lookup.data.map((item: { subject?: string; title?: string; content?: string; source?: string }) =>
-            "[" + (item.subject || "عام") + "] " + (item.title || "") + "\n" + (item.content || "") + (item.source ? "\nالمصدر: " + item.source : "")
-          ).join("\n\n").slice(0, 14000);
-        }
+      // Resolve the session inside the guarded flow so auth failures are shown
+      // to the user and never leave the composer silently unresponsive.
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (sessionError || !accessToken) {
+        setAuthUser(null);
+        setAuthOpen(true);
+        throw new Error("انتهت جلسة الدخول أو تعذر التحقق منها. سجّل الدخول مرة أخرى.");
       }
-      const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer " + session.access_token},body:JSON.stringify({
-        message: text || "حلّل المرفق المرسل.",
-        messages: nextMessages,
-        agent: selectedAgent,
-        provider: selectedProvider,
-        studySubject,
-        responseLanguage,
-        detailLevel,
-        visualMode,
-        images: attachment?.images || [],
-        fileText: attachment?.fileText || "",
-        knowledge
-      })});
-      const data=await res.json();
-      if(!res.ok) throw new Error(data.error||"Something went wrong");
-      setMessages((current) => [...current, { role: "assistant", content: data.text || "No response received." }]);
-    } catch(e) {
-      setError(e instanceof Error?e.message:"Unable to reach EMP AI.");
+
+      const attachment = retry ? null : pendingAttachment;
+      const attachmentLabel = attachment ? "\\n[مرفق: " + attachment.name + "]" : "";
+      const visibleText = (text || "حلّل المرفق المرسل.") + attachmentLabel;
+      const nextMessages: ChatMessage[] = retry
+        ? (historyOverride || messages)
+        : [...messages, { role: "user", content: visibleText }];
+
+      setMessages(nextMessages);
+      if (!retry) {
+        setPrompt("");
+        setPendingAttachment(null);
+      }
+      setStarted(true);
+
+      let knowledge = "";
+      const lookup = await supabase.rpc("search_emp_knowledge", {
+        search_query: text || "شرح المرفق",
+        limit_count: 8
+      });
+      if (!lookup.error && Array.isArray(lookup.data)) {
+        knowledge = lookup.data.map((item: { subject?: string; title?: string; content?: string; source?: string }) =>
+          "[" + (item.subject || "عام") + "] " + (item.title || "") + "\\n" +
+          (item.content || "") + (item.source ? "\\nالمصدر: " + item.source : "")
+        ).join("\\n\\n").slice(0, 14000);
+      }
+
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + accessToken
+        },
+        body: JSON.stringify({
+          message: text || "حلّل المرفق المرسل.",
+          messages: nextMessages,
+          agent: selectedAgent,
+          provider: selectedProvider,
+          studySubject,
+          responseLanguage,
+          detailLevel,
+          visualMode,
+          images: attachment?.images || [],
+          fileText: attachment?.fileText || "",
+          knowledge
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "تعذر إرسال الرسالة. حاول مرة أخرى.");
+      setMessages(current => [...current, {
+        role: "assistant",
+        content: data.text || "No response received."
+      }]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذر الاتصال بـ EMP AI. حاول مرة أخرى.");
     } finally {
       setBusy(false);
     }
@@ -806,7 +839,7 @@ export default function Home() {
           <div className="composer-wrap">
             <div className="agent-bar"><span><Bot size={15}/> {activeLanguage==="ar"?"المساعد الدراسي":"AI STUDY MODE"}</span><select value={selectedAgent} onChange={e=>setSelectedAgent(e.target.value as AgentId)}>{agents.map(agent=><option key={agent.id} value={agent.id}>{agent.icon} {activeLanguage==="ar"?agent.ar:agent.en}</option>)}</select><span className="engine-unified"><span className="engine-pulse"/> EMP CORE <small>{activeLanguage==="ar"?"محرك موحّد":"UNIFIED ENGINE"}</small></span>{selectedAgent === "tutor" && <label className="study-subject-picker"><GraduationCap size={14}/><select value={studySubject} onChange={e=>setStudySubject(e.target.value)} aria-label="المادة الدراسية"><option>عام / كل المواد</option><option>الفيزياء</option><option>الكيمياء</option><option>الرياضيات</option><option>الأحياء</option><option>اللغة العربية</option><option>اللغة الإنجليزية</option><option>التاريخ</option><option>الجغرافيا</option></select></label>}<small>{selectedAgent === "tutor" ? (activeLanguage==="ar" ? "شرح مبسط مع أمثلة وتدريب" : "Step-by-step teaching and practice") : agents.find(a=>a.id===selectedAgent)?.desc}</small></div>
             {selectedAgent === "tutor" && <div className="study-quick-actions"><button onClick={()=>send("اشرح لي الفكرة ببساطة مع مثال.")}>شرح مبسط</button><button onClick={()=>send("حل المسألة خطوة بخطوة مع الوحدات.")}>حل خطوة بخطوة</button><button onClick={()=>send("اختبر فهمي بسؤال واحد وانتظر إجابتي.")}>اختبرني</button><button onClick={()=>send("لخّص أهم النقاط والقوانين.")}>ملخص سريع</button><button onClick={()=>setPrompt(current=>current ? current+"\nاشرح باستخدام رسم تخطيطي مبسط ومُعنون." : "اشرح هذا الموضوع باستخدام رسم تخطيطي مبسط ومُعنون.")}><Network size={13}/> شرح بصري</button></div>}
-            <div className="composer"><input ref={fileInputRef} type="file" hidden accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml" onChange={e=>{handleChatFile(e.target.files?.[0]);e.currentTarget.value="";}}/><input ref={audioInputRef} type="file" hidden accept="audio/*" onChange={e=>{handleAudioFile(e.target.files?.[0]);e.currentTarget.value="";}}/>{pendingAttachment&&<div className="pending-attachment"><span>{pendingAttachment.name}</span><button onClick={()=>setPendingAttachment(null)} aria-label="Remove attachment"><X size={14}/></button></div>}{mediaBusy&&<div className="pending-attachment">جارٍ تجهيز المرفق…</div>}<textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={selectedAgent==="tutor" && activeLanguage==="ar" ? "اسأل عن درس أو مسألة أو اطلب اختبارًا قصيرًا..." : locale.placeholder} rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach image, video, or text file" onClick={()=>fileInputRef.current?.click()}><Paperclip size={17}/><span>{locale.attach}</span></button><button title="Choose an image" onClick={()=>fileInputRef.current?.click()}><ImageIcon size={17}/><span>{locale.image}</span></button><button title="Transcribe audio" onClick={()=>audioInputRef.current?.click()}><Mic size={17}/><span>{locale.voice}</span></button></div><button className="send" onClick={()=>send()} disabled={(!prompt.trim()&&!pendingAttachment)||busy||mediaBusy} aria-label="Send message">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
+            <div className="composer"><input ref={fileInputRef} type="file" hidden accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml" onChange={e=>{handleChatFile(e.target.files?.[0]);e.currentTarget.value="";}}/><input ref={audioInputRef} type="file" hidden accept="audio/*" onChange={e=>{handleAudioFile(e.target.files?.[0]);e.currentTarget.value="";}}/>{pendingAttachment&&<div className="pending-attachment"><span>{pendingAttachment.name}</span><button onClick={()=>setPendingAttachment(null)} aria-label="Remove attachment"><X size={14}/></button></div>}{mediaBusy&&<div className="pending-attachment">جارٍ تجهيز المرفق…</div>}<textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={selectedAgent==="tutor" && activeLanguage==="ar" ? "اسأل عن درس أو مسألة أو اطلب اختبارًا قصيرًا..." : locale.placeholder} rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach image, video, or text file" onClick={()=>fileInputRef.current?.click()}><Paperclip size={17}/><span>{locale.attach}</span></button><button title="Choose an image" onClick={()=>fileInputRef.current?.click()}><ImageIcon size={17}/><span>{locale.image}</span></button><button title="Transcribe audio" onClick={()=>audioInputRef.current?.click()}><Mic size={17}/><span>{locale.voice}</span></button></div><button type="button" className="send" onClick={()=>send()} disabled={(!prompt.trim()&&!pendingAttachment)||busy||mediaBusy} aria-label="Send message" title="إرسال الرسالة">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
             <div className="composer-foot"><span><ShieldCheck size={13}/> {locale.pace}</span><span>{locale.enter}</span></div>
           </div>
           {!started&&<><div className="suggestion-heading">{locale.start} <span/></div><div className="suggestions">{(activeLanguage==="ar"?[{icon:<GraduationCap size={18}/>,title:"اشرح لي الدرس",desc:"شرح مبسط خطوة بخطوة مع أمثلة"},{icon:<Code2 size={18}/>,title:"حل مسألة",desc:"المعطيات والقانون وخطوات الحل"},{icon:<FileText size={18}/>,title:"لخّص الدرس",desc:"أهم الأفكار والتعريفات والقوانين"},{icon:<Sparkles size={18}/>,title:"اختبر فهمي",desc:"أسئلة تدريبية بدون كشف الإجابة"}]:[{icon:<GraduationCap size={18}/>,title:"Explain a lesson",desc:"Step-by-step teaching with examples"},{icon:<Code2 size={18}/>,title:"Solve a problem",desc:"Givens, formula, and solution steps"},{icon:<FileText size={18}/>,title:"Summarize a lesson",desc:"Key ideas, definitions, and formulas"},{icon:<Sparkles size={18}/>,title:"Test my understanding",desc:"Practice questions with feedback"}]).map((s,i)=><button className="suggestion" key={s.title} onClick={()=>send((activeLanguage==="ar"?["اشرح لي الدرس خطوة بخطوة مع مثال بسيط.","حل المسألة مع توضيح المعطيات والقانون والتعويض والوحدات.","لخّص الدرس في نقاط واستخرج التعريفات والقوانين المهمة.","اختبر فهمي بخمسة أسئلة متدرجة، سؤالًا واحدًا في كل مرة."]:["Explain this lesson step by step with a simple example.","Solve this problem and show givens, formula, substitution, and units.","Summarize the lesson and extract key definitions and formulas.","Test my understanding with five progressive questions, one at a time."])[i])}><span className="suggestion-icon">{s.icon}</span><span><b>{s.title}</b><small>{s.desc}</small></span><ArrowUp size={15} className="suggestion-arrow"/></button>)}</div><div className="capabilities"><span><Sparkles size={14}/> Thoughtful by design</span><i/><span><Layers3 size={14}/> Multimodal workspace</span><i/><span><Zap size={14}/> Built to move ideas forward</span></div></>}
