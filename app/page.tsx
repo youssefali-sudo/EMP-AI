@@ -712,9 +712,10 @@ export default function Home() {
     }
   }
 
-  if (!authChecked) return <main className="auth-gate" dir="auto"><div className="auth-gate-card"><div className="auth-mark"><Sparkles size={21}/></div><h1>EMP AI</h1><p>جارٍ التحقق من تسجيل الدخول…</p></div></main>;
+  const experienceClass = Capacitor.isNativePlatform() ? "native-experience" : "web-experience";
+  if (!authChecked) return <main className={`auth-gate ${experienceClass}`} dir="auto"><div className="auth-gate-card"><div className="auth-mark"><Sparkles size={21}/></div><h1>EMP AI</h1><p>جارٍ التحقق من تسجيل الدخول…</p></div></main>;
   if (!authUser) return (
-    <main className="auth-gate" dir="auto">
+    <main className={`auth-gate ${experienceClass}`} dir="auto">
       <section className="auth-modal auth-gate-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <div className="auth-mark"><Sparkles size={21}/></div>
         <span className="auth-gate-kicker">EMP AI · THINK BEYOND</span>
@@ -730,7 +731,7 @@ export default function Home() {
     </main>
   );
 
-  return <main className={`shell ${theme === "dark" ? "theme-dark" : ""} font-${fontScale}`} lang={activeLanguage} dir={rtl ? "rtl" : "ltr"}>
+  return <main className={`shell ${theme === "dark" ? "theme-dark" : ""} ${experienceClass} font-${fontScale}`} lang={activeLanguage} dir={rtl ? "rtl" : "ltr"}>
     {showBoot && <div className="boot-screen" role="status" aria-live="polite"><div className="boot-grid"/><div className="boot-content"><div className="boot-emblem"><div className="boot-orbit orbit-a"/><div className="boot-orbit orbit-b"/><div className="boot-bot"><span className="bot-antenna"/><span className="bot-eye eye-left"/><span className="bot-eye eye-right"/><span className="bot-mouth"/></div></div><div className="boot-kicker">NEXT-GEN INTELLIGENCE</div><div className="boot-title">EMP <span>AI</span></div><div className="boot-message">جاري تجهيز موقع EMP AI</div><div className="boot-subtitle">نجهّز لك مساحة أذكى للإبداع والإنجاز</div><div className="boot-progress"><i/></div><div className="boot-status"><span/> INITIALIZING CORE SYSTEMS</div></div><div className="boot-corner boot-left">EMP / CORE 01</div><div className="boot-corner boot-right">INTELLIGENCE IN MOTION</div></div>}
     {appUpdate && <div style={{position:"fixed",zIndex:1000,top:12,left:"50%",transform:"translateX(-50%)",width:"min(92vw,620px)",background:"#071b49",color:"#fff",border:"1px solid #4d75c8",borderRadius:16,padding:"14px 16px",boxShadow:"0 12px 40px #071b4960",display:"flex",gap:12,alignItems:"center",justifyContent:"space-between"}}>
       <div style={{minWidth:0}}><b>تحديث جديد من EMP AI · v{appUpdate.version}</b><div style={{fontSize:13,opacity:.85,marginTop:4}}>{appUpdate.notes}</div></div>
