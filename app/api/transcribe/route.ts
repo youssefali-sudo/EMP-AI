@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   try {
     const upstream = await fetch(engineUrl.replace(/\/api\/chat\/?$/, "").replace(/\/$/, "") + "/api/transcribe", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Origin": "https://emp-ai-eight.vercel.app" },
+      headers: { "Content-Type": "application/json", "Origin": "https://emp-ai-eight.vercel.app", "Authorization": request.headers.get("Authorization") || "" },
       body: JSON.stringify({ audio }),
       cache: "no-store",
       signal: AbortSignal.timeout(55000)
