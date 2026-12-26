@@ -107,7 +107,7 @@ function isStemQuestion(text) {
 async function verifySupabaseUser(request, env) {
   const authorization = request.headers.get("Authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
-  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\\/+$/, "");
+  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
   const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || "");
   if (!token || !supabaseUrl || !publishableKey) return false;
   try {
