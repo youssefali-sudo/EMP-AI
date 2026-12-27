@@ -133,7 +133,7 @@ ${message}`;
         "Origin": "https://emp-ai-eight.vercel.app",
         "Authorization": request.headers.get("Authorization") || ""
       },
-      body: JSON.stringify({ message: engineMessage, messages: history, agent, provider, studySubject, responseLanguage, detailLevel, visualMode, images, fileText, knowledge }),
+      body: JSON.stringify({ message, messages: history, agent, provider, studySubject, responseLanguage, detailLevel, visualMode, images, fileText, knowledge }),
       cache: "no-store",
       signal: AbortSignal.timeout(95000)
     });
