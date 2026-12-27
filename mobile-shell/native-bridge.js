@@ -8,6 +8,10 @@ async function getInfo() {
   return App.getInfo();
 }
 
+async function exitApp() {
+  return App.exitApp();
+}
+
 async function notifyUpdate({ version, notes, apkUrl }) {
   try {
     let permission = await LocalNotifications.checkPermissions();
@@ -54,7 +58,11 @@ LocalNotifications.addListener("localNotificationActionPerformed", async (event)
   }
 });
 
-window.EMP_NATIVE = { getInfo, notifyUpdate };
+window.EMP_NATIVE = { getInfo, notifyUpdate, exitApp };
+
+App.addListener("backButton", () => {
+  window.dispatchEvent(new Event("emp-ai-native-back"));
+});
 
 App.addListener("appStateChange", ({ isActive }) => {
   if (isActive) window.dispatchEvent(new Event("emp-ai-app-resumed"));
