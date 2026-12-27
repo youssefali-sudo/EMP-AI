@@ -80,6 +80,9 @@ export default function Home() {
   const [isRecording,setIsRecording] = useState(false);
   const [voiceReplies,setVoiceReplies] = useState(true);
   const [voiceConversation,setVoiceConversation] = useState(false);
+  const [speechVoices,setSpeechVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoiceURI,setSelectedVoiceURI] = useState("");
+  const [recognitionLocale,setRecognitionLocale] = useState("ar-EG");
   const speechRecognitionRef = useRef<any>(null);
   const voiceRestartRef = useRef(false);
   const voiceWaitingForReplyRef = useRef(false);
@@ -88,6 +91,14 @@ export default function Home() {
   const [appUpdate, setAppUpdate] = useState<{ version: string; notes: string; url: string } | null>(null);
   const [updateChecking, setUpdateChecking] = useState(false);
   const [showBoot, setShowBoot] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const loadVoices = () => setSpeechVoices(window.speechSynthesis.getVoices());
+    loadVoices();
+    window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
+    return () => window.speechSynthesis.removeEventListener?.("voiceschanged", loadVoices);
+  }, []);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -555,7 +566,7 @@ export default function Home() {
     }
     try {
       const recognition = new SpeechRecognitionCtor();
-      recognition.lang = activeLanguage === "ar" ? "ar-EG" : "en-US";
+      recognition.lang = recognitionLocale === "auto" ? (activeLanguage === "ar" ? "ar-EG" : "en-US") : recognitionLocale;
       recognition.continuous = false;
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
@@ -565,7 +576,7 @@ export default function Home() {
           voiceWaitingForReplyRef.current = true;
           setVoiceConversation(true);
           recognition.stop();
-          void send(transcript);
+          void send(transcript, false, undefined, true);
         }
       };
       recognition.onerror = (event: any) => {
@@ -673,7 +684,7 @@ export default function Home() {
     finally { setMediaBusy(false); }
   }
 
-  async function send(value=prompt, retry=false, historyOverride?: ChatMessage[]) {
+  async function send(value=prompt, retry=false, historyOverride?: ChatMessage[], voiceSession=false) {
     const text = value.trim();
     if ((!text && !pendingAttachment) || busy) return;
     if (!supabase || !authUser) {
@@ -734,6 +745,7 @@ export default function Home() {
           provider: selectedProvider,
           studySubject,
           responseLanguage,
+          voiceSession,
           detailLevel,
           visualMode,
           images: attachment?.images || [],
@@ -751,7 +763,8 @@ export default function Home() {
         window.speechSynthesis.cancel();
         const spoken = new SpeechSynthesisUtterance(String(data.text).replace(/```[\s\S]*?```/g,"تم إرسال كود في المحادثة."));
         spoken.lang = /[\u0600-\u06FF]/.test(String(data.text)) ? "ar" : "en";
-        const preferredVoice = window.speechSynthesis.getVoices().find(item => item.lang.toLowerCase().startsWith(spoken.lang));
+        const availableVoices = window.speechSynthesis.getVoices();
+        const preferredVoice = availableVoices.find(item => item.voiceURI === selectedVoiceURI) || availableVoices.find(item => item.lang.toLowerCase().startsWith(spoken.lang));
         if (preferredVoice) spoken.voice = preferredVoice;
         spoken.onend = () => {
           voiceWaitingForReplyRef.current = false;
@@ -830,7 +843,8 @@ export default function Home() {
     if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); return; }
     const utterance = new SpeechSynthesisUtterance(content);
     utterance.lang = /[\u0600-\u06FF]/.test(content) ? "ar" : "en";
-    const voice = window.speechSynthesis.getVoices().find(item => item.lang.toLowerCase().startsWith(utterance.lang));
+    const availableVoices = window.speechSynthesis.getVoices();
+    const voice = availableVoices.find(item => item.voiceURI === selectedVoiceURI) || availableVoices.find(item => item.lang.toLowerCase().startsWith(utterance.lang));
     if (voice) utterance.voice = voice;
     utterance.onerror = () => setError("تعذرت القراءة الصوتية.");
     window.speechSynthesis.speak(utterance);
@@ -1019,6 +1033,8 @@ export default function Home() {
           </section>
           <section className="settings-group"><div className="settings-group-title"><span className="settings-icon green"><Volume2 size={16}/></span><div><b>{activeLanguage==="ar"?"الصوت":"Voice"}</b><small>{activeLanguage==="ar"?"استمع إلى ردود EMP AI":"Listen to EMP AI responses"}</small></div></div>
             <div className="setting-field"><span>{activeLanguage==="ar"?"قراءة الردود بصوت":"Read answers aloud"}</span><button className={`setting-toggle ${voiceReplies?"on":""}`} role="switch" aria-checked={voiceReplies} onClick={()=>{setVoiceReplies(v=>!v);if(voiceReplies&&"speechSynthesis" in window)window.speechSynthesis.cancel();}}><i/>{voiceReplies?(activeLanguage==="ar"?"مفعّل":"Enabled"):(activeLanguage==="ar"?"متوقف":"Off")}</button><small>{activeLanguage==="ar"?"يمكنك تغيير ذلك في أي وقت من شريط الكتابة.":"You can also control voice from the chat composer."}</small></div>
+            <label className="setting-field"><span>{activeLanguage==="ar"?"صوت EMP AI":"EMP AI voice"}</span><select value={selectedVoiceURI} onChange={e=>setSelectedVoiceURI(e.target.value)}><option value="">{activeLanguage==="ar"?"تلقائي حسب اللغة":"Auto by language"}</option>{speechVoices.map(voice=><option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} · {voice.lang}</option>)}</select><small>{activeLanguage==="ar"?"الأصوات المتاحة تختلف حسب الجهاز واللغات المثبتة.":"Available voices depend on your device and installed languages."}</small></label>
+            <label className="setting-field"><span>{activeLanguage==="ar"?"لغة التعرّف على الكلام":"Speech recognition language"}</span><select value={recognitionLocale} onChange={e=>setRecognitionLocale(e.target.value)}><option value="auto">Auto / تلقائي</option><option value="ar-EG">العربية · مصر</option><option value="ar-SA">العربية · السعودية</option><option value="ar-AE">العربية · الإمارات</option><option value="ar-JO">العربية · الأردن</option><option value="ar-LB">العربية · لبنان</option><option value="ar-MA">العربية · المغرب</option><option value="en-US">English · US</option><option value="en-GB">English · UK</option></select><small>{activeLanguage==="ar"?"اختيار اللهجة يوجّه التعرّف؛ وEMP AI يحاول مجاراة لهجتك من كلامك نفسه.":"This guides speech recognition; EMP AI also adapts to the dialect it detects in your words."}</small></label>
           </section>
         </div>
       </div>
