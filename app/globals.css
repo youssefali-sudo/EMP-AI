@@ -1641,3 +1641,56 @@ body:has(.shell.web-experience){overflow:hidden;background:#eef1f4!important}
 }
 .shell.web-experience:not(.chat-focus).theme-dark .agent-bar{background:#17243b!important;border-color:#2b4165!important;color:#dce8fb!important}
 .shell.web-experience:not(.chat-focus).theme-dark .agent-bar select,.shell.web-experience:not(.chat-focus).theme-dark .study-subject-picker{background:#1d2d49!important;border-color:#33496d!important;color:#dce8fb!important}
+
+
+/* EMP AI welcome screen: match the clean reference layout across screen sizes */
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome{
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:0!important;min-height:0!important;margin:0 auto 18px!important;padding:26px 20px 20px!important;
+ border:1px solid #dce7fa!important;border-radius:24px!important;
+ background:radial-gradient(ellipse at 50% 0%,#e8f1ff 0%,#f8fbff 48%,#fff 100%)!important;
+ box-shadow:0 8px 26px #315a9510!important;text-align:center!important;overflow:hidden!important
+}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .welcome-copy{display:flex!important;flex-direction:column!important;align-items:center!important;width:100%!important;max-width:760px!important}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .eyebrow,
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .welcome-kicker{display:none!important}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .hero-visual{
+ display:grid!important;place-items:center!important;position:relative!important;width:min(310px,65vw)!important;height:125px!important;min-height:125px!important;
+ margin:0 auto 2px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important
+}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .hero-visual:before{display:none!important}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .hero-visual svg{width:100%!important;height:100%!important;max-width:310px!important;object-fit:contain!important;filter:drop-shadow(0 8px 12px #4578d526)!important}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .visual-halo{border-color:#83b8f33d!important}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .halo-a{width:175px!important;height:90px!important}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .halo-b{width:235px!important;height:110px!important}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .visual-caption{display:none!important}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome h1{display:block!important;margin:3px 0 8px!important;color:#10254b!important;font-size:clamp(27px,4vw,38px)!important;line-height:1.2!important;letter-spacing:-1px!important;text-shadow:none!important}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome h1 span{color:#176be5!important;background:none!important;-webkit-text-fill-color:#176be5!important}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .hero-copy{display:block!important;max-width:620px!important;margin:0 auto!important;color:#64748b!important;font-size:14px!important;line-height:1.7!important}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .welcome-trust{display:none!important}
+.shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .welcome-copy:after{content:"شرح مبسط · حل خطوة بخطوة · اختبارات · تلخيص";display:inline-flex;align-items:center;justify-content:center;margin-top:17px;padding:10px 17px;border:1px solid #dce7f8;border-radius:999px;background:#fff;color:#38577f;font-size:12px;font-weight:750}
+.shell.web-experience:not(.chat-focus) .suggestion-heading{display:block!important;margin:22px 4px 10px!important;color:#344b70!important;font-size:16px!important;font-weight:850!important;text-align:right!important}
+.shell.web-experience:not(.chat-focus) .suggestions{display:grid!important;grid-template-columns:1fr!important;gap:9px!important;width:100%!important}
+.shell.web-experience:not(.chat-focus) .suggestion{display:flex!important;align-items:center!important;min-height:78px!important;padding:14px 18px!important;border:1px solid #dce7f7!important;border-radius:20px!important;background:#fff!important;color:#243d63!important;box-shadow:0 4px 14px #315a950c!important}
+.shell.web-experience:not(.chat-focus) .suggestion b{color:#20395f!important;font-size:15px!important}
+.shell.web-experience:not(.chat-focus) .suggestion small{color:#8492a7!important;font-size:12px!important}
+.shell.web-experience:not(.chat-focus) .suggestion-icon{width:48px!important;height:48px!important;border-radius:15px!important;background:#edf5ff!important;color:#2676d8!important}
+.shell.web-experience:not(.chat-focus) .suggestion-arrow{display:flex!important;color:#9bb7dc!important}
+.shell.web-experience:not(.chat-focus) .voice-recording{background:#fff0f1!important;border-color:#ffb8c0!important;color:#d83b55!important}
+@media(max-width:760px){
+ .shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome{padding:19px 12px 16px!important;margin-bottom:12px!important;border-radius:19px!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .hero-visual{width:min(260px,68vw)!important;height:105px!important;min-height:105px!important;margin-bottom:3px!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .hero-visual svg{max-width:260px!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome h1{font-size:clamp(25px,7vw,32px)!important;margin:4px 0 6px!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .hero-copy{font-size:12px!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome .welcome-copy:after{margin-top:12px;padding:8px 12px;font-size:10px}
+ .shell.web-experience:not(.chat-focus) .suggestion{min-height:70px!important;padding:11px 12px!important;border-radius:16px!important}
+ .shell.web-experience:not(.chat-focus) .suggestion b{font-size:13px!important}
+ .shell.web-experience:not(.chat-focus) .suggestion small{font-size:10px!important}
+}
+.shell.web-experience:not(.chat-focus).theme-dark .hero-intro.emp-welcome{background:radial-gradient(ellipse at 50% 0%,#1c3155,#121f37 65%,#101a2d)!important;border-color:#2d456c!important}
+.shell.web-experience:not(.chat-focus).theme-dark .hero-intro.emp-welcome h1{color:#edf4ff!important}
+.shell.web-experience:not(.chat-focus).theme-dark .hero-intro.emp-welcome .hero-copy{color:#a8bad5!important}
+.shell.web-experience:not(.chat-focus).theme-dark .suggestion{background:#17243b!important;border-color:#2b4165!important}
+.shell.web-experience:not(.chat-focus).theme-dark .suggestion b{color:#e4edff!important}
+.shell.web-experience:not(.chat-focus).theme-dark .suggestion small{color:#9fb1cd!important}
