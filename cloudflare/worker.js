@@ -103,8 +103,8 @@ function isStemQuestion(text) {
     "المثلثات", "جيب التمام", "احتمال", "متوسط", "انحراف", "مساحة", "حجم", "محصلة", "شغل", "طاقة",
     "قدرة", "زمن", "مسافة", "إزاحة", "سرعة", "عزم", "ضغط", "حرارة", "موجة", "موجات", "بندول",
     "تحويل وحدات", "النسبة", "التناسب", "كثافة", "تركيز", "تركيز مولاري"
-  return /[=±×÷√∑∫<>]/.test(value) || /(?:sin|cos|tan|log|ln)\\s*\\(/i.test(value) || /\\d\\s*(?:[+*/^=×÷-]|%)/.test(value) || keywords.some((keyword) => lower.includes(keyword));
-    keywords.some((keyword) => lower.includes(keyword));
+  ];
+  return /[=±×÷√∑∫<>]/.test(value) || /(?:sin|cos|tan|log|ln)\s*\(/i.test(value) || /\d\s*(?:[+*/^=×÷-]|%)/.test(value) || keywords.some((keyword) => lower.includes(keyword));
 }
 
 async function verifySupabaseUser(request, env) {
