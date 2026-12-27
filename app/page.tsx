@@ -915,19 +915,64 @@ export default function Home() {
   const experienceClass = Capacitor.isNativePlatform() ? "native-experience" : "web-experience";
   if (!authChecked) return <main className={`auth-gate ${experienceClass}`} dir="auto"><div className="auth-gate-card"><div className="auth-mark"><Sparkles size={21}/></div><h1>EMP AI</h1><p>جارٍ التحقق من تسجيل الدخول…</p></div></main>;
   if (!authUser) return (
-    <main className={`auth-gate ${experienceClass}`} dir="auto">
-      <section className="auth-modal auth-gate-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-        <div className="auth-mark"><Sparkles size={21}/></div>
-        <span className="auth-gate-kicker">EMP AI · THINK BEYOND</span>
-        <h2 id="auth-title">{authMode === "signup" ? "أنشئ حساب EMP AI" : "تسجيل الدخول إلى EMP AI"}</h2>
-        <p>{authMode === "signup" ? "أنشئ حسابك للبدء واستخدام جميع أدوات EMP AI." : "سجّل الدخول للمتابعة إلى المساعد الذكي ومساحة عملك."}</p>
-        <label>البريد الإلكتروني<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label>
-        <label>كلمة المرور<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="6 أحرف على الأقل" autoComplete={authMode === "signup" ? "new-password" : "current-password"}/></label>
-        {authMessage && <div className="auth-message">{authMessage}</div>}
-        <button className="auth-submit" disabled={authBusy || !authEmail.trim() || authPassword.length < 6 || !supabase} onClick={submitAuth}>{authBusy ? "جارٍ التحقق…" : authMode === "signup" ? "إنشاء حساب" : "تسجيل الدخول"}</button>
-        <button className="auth-switch" onClick={()=>{setAuthMode(authMode === "signup" ? "signin" : "signup");setAuthMessage("");}}>{authMode === "signup" ? "لديك حساب بالفعل؟ سجّل الدخول" : "مستخدم جديد؟ أنشئ حسابًا"}</button>
-        {!supabase && <small className="auth-config-note">خدمة تسجيل الدخول غير مضبوطة بعد. يلزم إعداد Supabase قبل استخدام EMP AI.</small>}
+    <main className={`emp-landing ${experienceClass}`} dir="rtl" lang="ar">
+      <header className="landing-nav">
+        <a className="landing-brand" href="/" aria-label="EMP AI"><span className="landing-brand-mark">✳</span><span>EMP <b>AI</b></span></a>
+        <nav><a href="#features">المميزات</a><a href="#how">كيف يعمل</a><a href="#about">عن EMP AI</a></nav>
+        <button className="landing-login-link" onClick={()=>{setAuthMode("signin");setAuthMessage("");setAuthOpen(true);}}>تسجيل الدخول</button>
+      </header>
+      <section className="landing-hero">
+        <div className="landing-copy">
+          <div className="landing-eyebrow"><span/> مساعدك الذكي للدراسة والعمل والإبداع</div>
+          <h1>فكّر أبعد.<br/><em>وأنجز بذكاء.</em></h1>
+          <p>مساحة واحدة تجمع قوة الذكاء الاصطناعي مع أدوات تساعدك تفهم، تبحث، تكتب، وتحوّل أفكارك إلى إنجازات.</p>
+          <div className="landing-actions">
+            <button className="landing-primary" onClick={()=>{setAuthMode("signup");setAuthMessage("");setAuthOpen(true);}}>ابدأ مجانًا <ArrowUp size={18}/></button>
+            <a className="landing-secondary" href="#features">اكتشف المميزات <span>←</span></a>
+          </div>
+          <div className="landing-trust"><span><ShieldCheck size={16}/> مساحة شخصية لحسابك</span><span><Sparkles size={16}/> أدوات ذكية في مكان واحد</span></div>
+        </div>
+        <div className="landing-visual" aria-label="EMP AI intelligent assistant illustration">
+          <div className="landing-orbit orbit-one"/><div className="landing-orbit orbit-two"/>
+          <div className="landing-glow"/>
+          <div className="landing-bot-card"><div className="landing-bot-antenna"/><div className="landing-bot-face"><i/><i/><b/></div><div className="landing-bot-label">EMP <strong>AI</strong></div><small>THINK BEYOND</small></div>
+          <div className="landing-float landing-float-top"><Sparkles size={17}/> إجابات أذكى</div>
+          <div className="landing-float landing-float-bottom"><Mic size={17}/> تفاعل بالصوت</div>
+        </div>
+        <div className="landing-scroll">اكتشف مساحة أذكى <span>↓</span></div>
       </section>
+      <section className="landing-features" id="features">
+        <div className="landing-section-heading"><span>إمكانيات EMP AI</span><h2>كل أدواتك الذكية، <em>في مكان واحد.</em></h2><p>ابدأ من سؤال بسيط، وواصل حتى تصل إلى نتيجة واضحة.</p></div>
+        <div className="landing-feature-grid">
+          <article><span className="feature-icon"><Sparkles/></span><h3>محادثة ذكية</h3><p>ناقش أفكارك واحصل على مساعدة واضحة في مختلف الموضوعات.</p></article>
+          <article><span className="feature-icon"><GraduationCap/></span><h3>مساعد دراسي</h3><p>افهم المفاهيم، حل المسائل، وتعلّم خطوة بخطوة.</p></article>
+          <article><span className="feature-icon"><Mic/></span><h3>تفاعل صوتي</h3><p>تحدث مع EMP AI واستمع إلى الردود بطريقة طبيعية.</p></article>
+          <article><span className="feature-icon"><Paperclip/></span><h3>ملفاتك وصورك</h3><p>ارفع ملفاتك وصورك واطلب تلخيصها أو تحليلها.</p></article>
+        </div>
+      </section>
+      <section className="landing-bottom" id="how"><div><span>ابدأ رحلتك</span><h2>فكرتك تستحق مساحة أذكى.</h2><p>أنشئ حسابك وابدأ استخدام EMP AI.</p></div><button className="landing-primary" onClick={()=>{setAuthMode("signup");setAuthMessage("");setAuthOpen(true);}}>إنشاء حساب <ArrowUp size={18}/></button></section>
+      <footer className="landing-footer" id="about"><span>© {new Date().getFullYear()} EMP AI</span><span>Developed by Youssef Ali</span><span>THINK BEYOND</span></footer>
+      {authOpen && <div className="landing-auth-backdrop" onClick={()=>setAuthOpen(false)}>
+        <section className="auth-modal auth-gate-card landing-auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e=>e.stopPropagation()}>
+          <button className="landing-auth-close" aria-label="إغلاق" onClick={()=>setAuthOpen(false)}>×</button>
+          <div className="auth-mark"><Sparkles size={21}/></div>
+          <span className="auth-gate-kicker">EMP AI · THINK BEYOND</span>
+          <h2 id="auth-title">{authMode === "signup" ? "أنشئ حساب EMP AI" : "مرحبًا بعودتك"}</h2>
+          <p>{authMode === "signup" ? "أنشئ حسابك وابدأ رحلتك مع أدوات EMP AI." : "سجّل الدخول للمتابعة إلى مساحة عملك."}</p>
+          <div className="landing-social-auth">
+            <button disabled={authBusy} onClick={()=>signInWithProvider("google")}>Google</button>
+            <button disabled={authBusy} onClick={()=>signInWithProvider("github")}><Github size={16}/> GitHub</button>
+            <button disabled={authBusy} onClick={()=>signInWithProvider("facebook")}><Facebook size={16}/> Facebook</button>
+          </div>
+          <div className="landing-auth-divider"><span>أو بالبريد الإلكتروني</span></div>
+          <label>البريد الإلكتروني<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label>
+          <label>كلمة المرور<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="6 أحرف على الأقل" autoComplete={authMode === "signup" ? "new-password" : "current-password"}/></label>
+          {authMessage && <div className="auth-message">{authMessage}</div>}
+          <button className="auth-submit" disabled={authBusy || !authEmail.trim() || authPassword.length < 6 || !supabase} onClick={submitAuth}>{authBusy ? "جارٍ التحقق…" : authMode === "signup" ? "إنشاء حساب" : "تسجيل الدخول"}</button>
+          <button className="auth-switch" onClick={()=>{setAuthMode(authMode === "signup" ? "signin" : "signup");setAuthMessage("");}}>{authMode === "signup" ? "لديك حساب بالفعل؟ سجّل الدخول" : "مستخدم جديد؟ أنشئ حسابًا"}</button>
+          {!supabase && <small className="auth-config-note">خدمة تسجيل الدخول غير مضبوطة بعد. يلزم إعداد Supabase.</small>}
+        </section>
+      </div>}
     </main>
   );
 
