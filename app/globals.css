@@ -1606,3 +1606,38 @@ body:has(.shell.web-experience){overflow:hidden;background:#eef1f4!important}
  .shell.web-experience:not(.chat-focus) .tool-group button{width:36px!important;min-width:36px!important;height:38px!important}
  .shell.web-experience:not(.chat-focus) .study-quick-actions button{font-size:9px!important}
 }
+
+
+/* Mobile polish pass: compact hero artwork, stable brand row, calm study controls */
+@media(max-width:760px){
+ .shell.web-experience:not(.chat-focus)>.web-global-nav{display:flex!important;flex-wrap:nowrap!important;justify-content:space-between!important;overflow:visible!important}
+ .shell.web-experience:not(.chat-focus) .web-nav-brand{flex:0 1 auto!important;min-width:0!important;gap:8px!important}
+ .shell.web-experience:not(.chat-focus) .web-nav-brand b{display:block!important;white-space:nowrap!important;overflow:visible!important;letter-spacing:-.8px!important}
+ .shell.web-experience:not(.chat-focus) .web-brand-symbol{flex:0 0 39px!important}
+ .shell.web-experience:not(.chat-focus) .web-mobile-menu{flex:0 0 38px!important}
+ .shell.web-experience:not(.chat-focus) .web-nav-actions{flex:0 0 auto!important;margin-inline-start:auto!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro.emp-welcome{display:flex!important;align-items:center!important;justify-content:center!important;min-height:0!important;padding:15px 12px 17px!important;gap:5px!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro .hero-visual{display:block!important;position:relative!important;flex:0 0 auto!important;width:148px!important;max-width:148px!important;height:108px!important;max-height:108px!important;margin:0 auto 3px!important;overflow:hidden!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro .hero-visual svg{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro .visual-halo{opacity:.35!important;transform:scale(.72)!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro .welcome-copy{width:100%!important;min-width:0!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro h1{font-size:clamp(23px,6.2vw,30px)!important;line-height:1.22!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro .hero-copy{max-width:330px!important;margin:5px auto 0!important;font-size:12px!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro .welcome-copy:after{margin-top:9px!important;padding:6px 9px!important;font-size:9px!important}
+ .shell.web-experience:not(.chat-focus) .agent-bar{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;min-height:0!important;background:#fff!important;border:1px solid #dce7fa!important;border-radius:15px!important;color:#486184!important;box-shadow:0 4px 14px #315a9510!important}
+ .shell.web-experience:not(.chat-focus) .agent-bar>span:first-child{font-size:10px!important;font-weight:750!important}
+ .shell.web-experience:not(.chat-focus) .agent-bar select,.shell.web-experience:not(.chat-focus) .study-subject-picker select{appearance:auto!important;max-width:100%!important;min-width:0!important;height:38px!important;padding:0 10px!important;border:1px solid #dce6f5!important;border-radius:11px!important;background:#f6f9ff!important;color:#233d64!important;font-size:11px!important;outline:none!important}
+ .shell.web-experience:not(.chat-focus) .study-subject-picker{display:flex!important;align-items:center!important;gap:6px!important;max-width:100%!important;padding:4px 7px!important;border:1px solid #e0e9f7!important;border-radius:12px!important;background:#f7faff!important;color:#2676cf!important}
+ .shell.web-experience:not(.chat-focus) .study-subject-picker select{border:0!important;background:transparent!important}
+ .shell.web-experience:not(.chat-focus) .agent-bar .engine-unified{display:none!important}
+ .shell.web-experience:not(.chat-focus) .study-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .shell.web-experience:not(.chat-focus) .study-quick-actions button{min-height:44px!important;border:1px solid #dce7f8!important;border-radius:14px!important;background:#fff!important;color:#29466f!important;font-size:11px!important;font-weight:750!important;box-shadow:0 3px 10px #3e68a20a!important}
+ .shell.web-experience:not(.chat-focus) .study-quick-actions button:last-child{grid-column:1/-1!important;justify-self:center!important;width:calc(50% - 4px)!important}
+}
+@media(max-width:390px){
+ .shell.web-experience:not(.chat-focus) .web-nav-brand b{font-size:18px!important}
+ .shell.web-experience:not(.chat-focus) .web-nav-actions button{width:34px!important;min-width:34px!important;height:36px!important}
+ .shell.web-experience:not(.chat-focus) .hero-intro .hero-visual{width:132px!important;height:96px!important}
+}
+.shell.web-experience:not(.chat-focus).theme-dark .agent-bar{background:#17243b!important;border-color:#2b4165!important;color:#dce8fb!important}
+.shell.web-experience:not(.chat-focus).theme-dark .agent-bar select,.shell.web-experience:not(.chat-focus).theme-dark .study-subject-picker{background:#1d2d49!important;border-color:#33496d!important;color:#dce8fb!important}
