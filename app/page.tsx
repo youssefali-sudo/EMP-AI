@@ -430,7 +430,7 @@ export default function Home() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: window.location.origin,
+          redirectTo: `${window.location.origin}/`,
           ...(provider === "github" ? { scopes: "read:user user:email" } : {}),
           ...(provider === "facebook" ? { scopes: "email,public_profile" } : {})
         }
@@ -446,7 +446,7 @@ export default function Home() {
     if (!supabase) { setAuthMessage("أضف إعدادات Supabase في Vercel أولًا."); return; }
     setAuthBusy(true); setAuthMessage("");
     const result = authMode === "signup"
-      ? await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword })
+      ? await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword, options: { emailRedirectTo: `${window.location.origin}/` } })
       : await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
     setAuthBusy(false);
     if (result.error) { setAuthMessage(result.error.message); return; }
