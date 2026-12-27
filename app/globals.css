@@ -1732,3 +1732,51 @@ body{overflow-y:auto;-webkit-overflow-scrolling:touch}
  .emp-landing .landing-hero{padding-bottom:54px}
  .emp-landing .landing-visual{min-height:300px}
 }
+
+
+/* Final mobile scroll fix for the public landing page (portrait + embedded browsers) */
+@media (max-width: 760px) {
+  html:has(main.emp-landing),
+  body:has(main.emp-landing) {
+    height: auto !important;
+    min-height: 100% !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  body:has(main.emp-landing) {
+    position: static !important;
+    display: block !important;
+    touch-action: pan-y !important;
+  }
+  main.emp-landing.web-experience {
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    min-height: 100svh !important;
+    max-height: none !important;
+    overflow: visible !important;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+    touch-action: pan-y !important;
+    overscroll-behavior-y: auto !important;
+  }
+  main.emp-landing.web-experience > section,
+  main.emp-landing.web-experience > header,
+  main.emp-landing.web-experience > footer {
+    flex: none !important;
+    transform: none !important;
+  }
+  main.emp-landing.web-experience .landing-hero {
+    min-height: 0 !important;
+    height: auto !important;
+  }
+  main.emp-landing.web-experience .landing-features {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+}
