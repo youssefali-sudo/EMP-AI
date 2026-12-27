@@ -27,7 +27,10 @@ async function checkForAppUpdate(){
 }
 
 
-function goBack(){if(!$("chat").classList.contains("hide")){show("welcome");return}if(!$("auth").classList.contains("hide")){show("welcome");return}window.EMP_NATIVE?.exitApp?.()}\n$("chatBack").onclick=()=>show("welcome");\nwindow.addEventListener("emp-ai-native-back",goBack);\nif(window.visualViewport){const updateViewport=()=>document.documentElement.style.setProperty("--emp-viewport-height",Math.round(window.visualViewport.height)+"px");window.visualViewport.addEventListener("resize",updateViewport);window.visualViewport.addEventListener("scroll",updateViewport);updateViewport()}\nfunction setAuthStatus(t,err=false){$("authStatus").textContent=t;$("authStatus").className="status"+(err?" error":"")}
+function goBack(){if(!$("chat").classList.contains("hide")){show("welcome");return}if(!$("auth").classList.contains("hide")){show("welcome");return}window.EMP_NATIVE?.exitApp?.()}
+$("chatBack").onclick=()=>show("welcome");
+window.addEventListener("emp-ai-native-back",goBack);
+if(window.visualViewport){const updateViewport=()=>document.documentElement.style.setProperty("--emp-viewport-height",Math.round(window.visualViewport.height)+"px");window.visualViewport.addEventListener("resize",updateViewport);window.visualViewport.addEventListener("scroll",updateViewport);updateViewport()}\nfunction setAuthStatus(t,err=false){$("authStatus").textContent=t;$("authStatus").className="status"+(err?" error":"")}
 function show(which){["auth","welcome","chat"].forEach(x=>$(x).classList.toggle("hide",x!==which))}
 function active(){return state.chats.find(c=>c.id===state.active)}
 function markdown(src){
