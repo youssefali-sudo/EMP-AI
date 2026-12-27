@@ -927,7 +927,7 @@ export default function Home() {
             <div className="welcome-copy">
               <div className="eyebrow"><span className="eyebrow-spark"><Sparkles size={13}/></span> EMP CORE <span className="eyebrow-line"/></div>
               <div className="welcome-kicker">{activeLanguage==="ar"?"مساعدك الدراسي الذكي":"YOUR AI STUDY ASSISTANT"}</div>
-              <h1>{activeLanguage==="ar"?"ذاكر بذكاء مع":"Study smarter with"}<br/><span>EMP AI</span></h1>
+              <h1>{activeLanguage==="ar"?"مرحبًا بك في":"Welcome to"}<br/><span>EMP AI</span></h1>
               <p className="hero-copy">{activeLanguage==="ar"?"مدرسك الذكي للشرح خطوة بخطوة، حل المسائل، تلخيص الدروس، والاستعداد للامتحانات. اختر المادة وابدأ سؤالك.":"Your AI study partner for step-by-step explanations, problem solving, lesson summaries, and exam preparation."}</p>
               <div className="welcome-trust"><span><i/> {activeLanguage==="ar"?"مدرسك متاح للمساعدة":"Your study tutor is ready"}</span><span>✳ {activeLanguage==="ar"?"شرح · حل · مراجعة":"LEARN · SOLVE · REVIEW"}</span></div>
             </div>
