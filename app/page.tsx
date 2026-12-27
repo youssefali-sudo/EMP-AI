@@ -79,6 +79,9 @@ export default function Home() {
   const [mediaBusy,setMediaBusy] = useState(false);
   const [isRecording,setIsRecording] = useState(false);
   const [voiceReplies,setVoiceReplies] = useState(true);
+  const [voiceConversation,setVoiceConversation] = useState(false);
+  const speechRecognitionRef = useRef<any>(null);
+  const voiceRestartRef = useRef(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordingChunksRef = useRef<Blob[]>([]);
   const [appUpdate, setAppUpdate] = useState<{ version: string; notes: string; url: string } | null>(null);
@@ -540,10 +543,80 @@ export default function Home() {
   }
 
 
-  async function toggleVoiceConversation() {
+  function startHandsFreeListening() {
+    if (!voiceRestartRef.current || typeof window === "undefined") return;
+    const SpeechRecognitionCtor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognitionCtor) {
+      setError("المحادثة الصوتية المستمرة غير مدعومة هنا. جرّب Chrome على Android أو استخدم زر التسجيل العادي.");
+      setVoiceConversation(false);
+      voiceRestartRef.current = false;
+      return;
+    }
+    try {
+      const recognition = new SpeechRecognitionCtor();
+      recognition.lang = activeLanguage === "ar" ? "ar-EG" : "en-US";
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = (event: any) => {
+        const transcript = Array.from(event.results || []).map((result: any) => result?.[0]?.transcript || "").join(" ").trim();
+        if (transcript && voiceRestartRef.current) {
+          voiceRestartRef.current = false;
+          setVoiceConversation(true);
+          recognition.stop();
+          void send(transcript);
+        }
+      };
+      recognition.onerror = (event: any) => {
+        if (event?.error === "not-allowed" || event?.error === "service-not-allowed") {
+          voiceRestartRef.current = false;
+          setVoiceConversation(false);
+          setError("اسمح للمتصفح باستخدام الميكروفون لتشغيل المحادثة الصوتية.");
+        }
+      };
+      recognition.onend = () => {
+        if (voiceRestartRef.current && !busy) window.setTimeout(() => {
+          if (voiceRestartRef.current) startHandsFreeListening();
+        }, 450);
+      };
+      speechRecognitionRef.current = recognition;
+      recognition.start();
+      setError("");
+    } catch {
+      if (voiceRestartRef.current) window.setTimeout(() => startHandsFreeListening(), 900);
+    }
+  }
+
+  function toggleVoiceConversation() {
+    if (voiceConversation) {
+      voiceRestartRef.current = false;
+      setVoiceConversation(false);
+      speechRecognitionRef.current?.stop?.();
+      speechRecognitionRef.current = null;
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      setError("");
+      return;
+    }
+    const SpeechRecognitionCtor = typeof window !== "undefined" && ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+    if (!SpeechRecognitionCtor) {
+      setError("المحادثة الصوتية المستمرة تحتاج متصفحًا يدعم التعرف على الكلام مثل Chrome. يمكنك استخدام تسجيل الرسائل الصوتية الحالي.");
+      return;
+    }
+    if (!supabase || !authUser) {
+      setAuthOpen(true);
+      setError("سجّل الدخول أولًا لاستخدام المحادثة الصوتية.");
+      return;
+    }
+    voiceRestartRef.current = true;
+    setVoiceConversation(true);
+    setVoiceReplies(true);
+    startHandsFreeListening();
+  }
+
+  async function toggleVoiceMessage() {
     if (isRecording) { recorderRef.current?.stop(); return; }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setError("التسجيل الصوتي المباشر غير مدعوم على هذا المتصفح.");
+      setError("التسجيل الصوتي غير مدعوم على هذا المتصفح.");
       return;
     }
     try {
@@ -678,6 +751,9 @@ export default function Home() {
         spoken.lang = /[\u0600-\u06FF]/.test(String(data.text)) ? "ar" : "en";
         const preferredVoice = window.speechSynthesis.getVoices().find(item => item.lang.toLowerCase().startsWith(spoken.lang));
         if (preferredVoice) spoken.voice = preferredVoice;
+        spoken.onend = () => {
+          if (voiceRestartRef.current) startHandsFreeListening();
+        };
         window.speechSynthesis.speak(spoken);
       }
     } catch (e) {
@@ -895,7 +971,7 @@ export default function Home() {
           <div className="composer-wrap">
             <div className="agent-bar"><span><Bot size={15}/> {activeLanguage==="ar"?"المساعد الدراسي":"AI STUDY MODE"}</span><select value={selectedAgent} onChange={e=>setSelectedAgent(e.target.value as AgentId)}>{agents.map(agent=><option key={agent.id} value={agent.id}>{agent.icon} {activeLanguage==="ar"?agent.ar:agent.en}</option>)}</select><span className="engine-unified"><span className="engine-pulse"/> EMP CORE <small>{activeLanguage==="ar"?"محرك موحّد":"UNIFIED ENGINE"}</small></span>{selectedAgent === "tutor" && <label className="study-subject-picker"><GraduationCap size={14}/><select value={studySubject} onChange={e=>setStudySubject(e.target.value)} aria-label="المادة الدراسية"><option>عام / كل المواد</option><option>الفيزياء</option><option>الكيمياء</option><option>الرياضيات</option><option>الأحياء</option><option>اللغة العربية</option><option>اللغة الإنجليزية</option><option>التاريخ</option><option>الجغرافيا</option></select></label>}<small>{selectedAgent === "tutor" ? (activeLanguage==="ar" ? "شرح مبسط مع أمثلة وتدريب" : "Step-by-step teaching and practice") : agents.find(a=>a.id===selectedAgent)?.desc}</small></div>
             {selectedAgent === "tutor" && <div className="study-quick-actions"><button onClick={()=>send("اشرح لي الفكرة ببساطة مع مثال.")}>شرح مبسط</button><button onClick={()=>send("حل المسألة خطوة بخطوة مع الوحدات.")}>حل خطوة بخطوة</button><button onClick={()=>send("اختبر فهمي بسؤال واحد وانتظر إجابتي.")}>اختبرني</button><button onClick={()=>send("لخّص أهم النقاط والقوانين.")}>ملخص سريع</button><button onClick={()=>setPrompt(current=>current ? current+"\nاشرح باستخدام رسم تخطيطي مبسط ومُعنون." : "اشرح هذا الموضوع باستخدام رسم تخطيطي مبسط ومُعنون.")}><Network size={13}/> شرح بصري</button></div>}
-            <div className="composer"><input ref={fileInputRef} type="file" hidden accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml" onChange={e=>{handleChatFile(e.target.files?.[0]);e.currentTarget.value="";}}/><input ref={audioInputRef} type="file" hidden accept="audio/*" onChange={e=>{handleAudioFile(e.target.files?.[0]);e.currentTarget.value="";}}/>{pendingAttachment&&<div className="pending-attachment"><span>{pendingAttachment.name}</span><button onClick={()=>setPendingAttachment(null)} aria-label="Remove attachment"><X size={14}/></button></div>}{mediaBusy&&<div className="pending-attachment">جارٍ تجهيز المرفق…</div>}<textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={selectedAgent==="tutor" && activeLanguage==="ar" ? "اسأل عن درس أو مسألة أو اطلب اختبارًا قصيرًا..." : locale.placeholder} rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach image, video, or text file" onClick={()=>fileInputRef.current?.click()}><Paperclip size={17}/><span>{locale.attach}</span></button><button title="Choose an image" onClick={()=>fileInputRef.current?.click()}><ImageIcon size={17}/><span>{locale.image}</span></button><button title="Record a voice message; EMP AI will reply aloud" onClick={toggleVoiceConversation} disabled={mediaBusy||busy} className={isRecording?"voice-recording":""}><Mic size={17}/><span>{isRecording?"إيقاف التسجيل":mediaBusy?"جاري الاستماع...":"تحدث صوتيًا"}</span></button><button title={voiceReplies?"إيقاف الرد الصوتي":"تشغيل الرد الصوتي"} onClick={()=>{setVoiceReplies(v=>!v);if(voiceReplies&&"speechSynthesis" in window)window.speechSynthesis.cancel();}}><Volume2 size={17}/><span>{voiceReplies?"الصوت يعمل":"رد صوتي"}</span></button><button title="Upload an audio file" onClick={()=>audioInputRef.current?.click()}><Mic size={17}/><span>رفع صوت</span></button></div><button type="button" className="send" onClick={()=>send()} disabled={(!prompt.trim()&&!pendingAttachment)||busy||mediaBusy} aria-label="Send message" title="إرسال الرسالة">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
+            <div className="composer"><input ref={fileInputRef} type="file" hidden accept="image/*,video/*,.txt,.md,.csv,.json,.html,.xml" onChange={e=>{handleChatFile(e.target.files?.[0]);e.currentTarget.value="";}}/><input ref={audioInputRef} type="file" hidden accept="audio/*" onChange={e=>{handleAudioFile(e.target.files?.[0]);e.currentTarget.value="";}}/>{pendingAttachment&&<div className="pending-attachment"><span>{pendingAttachment.name}</span><button onClick={()=>setPendingAttachment(null)} aria-label="Remove attachment"><X size={14}/></button></div>}{mediaBusy&&<div className="pending-attachment">جارٍ تجهيز المرفق…</div>}<textarea value={prompt} onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder={selectedAgent==="tutor" && activeLanguage==="ar" ? "اسأل عن درس أو مسألة أو اطلب اختبارًا قصيرًا..." : locale.placeholder} rows={2}/><div className="composer-tools"><div className="tool-group"><button title="Attach image, video, or text file" onClick={()=>fileInputRef.current?.click()}><Paperclip size={17}/><span>{locale.attach}</span></button><button title="Choose an image" onClick={()=>fileInputRef.current?.click()}><ImageIcon size={17}/><span>{locale.image}</span></button><button title="Record a voice message; EMP AI will reply aloud" onClick={toggleVoiceMessage} disabled={mediaBusy||busy} className={isRecording?"voice-recording":""}><Mic size={17}/><span>{isRecording?"إيقاف التسجيل":mediaBusy?"جاري الاستماع...":"رسالة صوتية"}</span></button><button title={voiceConversation?"إنهاء المحادثة الصوتية":"بدء محادثة صوتية مستمرة"} onClick={toggleVoiceConversation} disabled={busy||mediaBusy} className={voiceConversation?"voice-recording":""}><AudioLines size={17}/><span>{voiceConversation?"إنهاء المحادثة":"محادثة صوتية"}</span></button><button title={voiceReplies?"إيقاف الرد الصوتي":"تشغيل الرد الصوتي"} onClick={()=>{setVoiceReplies(v=>!v);if(voiceReplies&&"speechSynthesis" in window)window.speechSynthesis.cancel();}}><Volume2 size={17}/><span>{voiceReplies?"الصوت يعمل":"رد صوتي"}</span></button><button title="Upload an audio file" onClick={()=>audioInputRef.current?.click()}><Mic size={17}/><span>رفع صوت</span></button></div><button type="button" className="send" onClick={()=>send()} disabled={(!prompt.trim()&&!pendingAttachment)||busy||mediaBusy} aria-label="Send message" title="إرسال الرسالة">{busy?<span className="spinner"/>:<ArrowUp size={19}/>}</button></div></div>
             <div className="composer-foot"><span><ShieldCheck size={13}/> {locale.pace}</span><span>{locale.enter}</span></div>
           </div>
           {!started&&<><div className="suggestion-heading">{locale.start} <span/></div><div className="suggestions">{(activeLanguage==="ar"?[{icon:<GraduationCap size={18}/>,title:"اشرح لي الدرس",desc:"شرح مبسط خطوة بخطوة مع أمثلة"},{icon:<Code2 size={18}/>,title:"حل مسألة",desc:"المعطيات والقانون وخطوات الحل"},{icon:<FileText size={18}/>,title:"لخّص الدرس",desc:"أهم الأفكار والتعريفات والقوانين"},{icon:<Sparkles size={18}/>,title:"اختبر فهمي",desc:"أسئلة تدريبية بدون كشف الإجابة"}]:[{icon:<GraduationCap size={18}/>,title:"Explain a lesson",desc:"Step-by-step teaching with examples"},{icon:<Code2 size={18}/>,title:"Solve a problem",desc:"Givens, formula, and solution steps"},{icon:<FileText size={18}/>,title:"Summarize a lesson",desc:"Key ideas, definitions, and formulas"},{icon:<Sparkles size={18}/>,title:"Test my understanding",desc:"Practice questions with feedback"}]).map((s,i)=><button className="suggestion" key={s.title} onClick={()=>send((activeLanguage==="ar"?["اشرح لي الدرس خطوة بخطوة مع مثال بسيط.","حل المسألة مع توضيح المعطيات والقانون والتعويض والوحدات.","لخّص الدرس في نقاط واستخرج التعريفات والقوانين المهمة.","اختبر فهمي بخمسة أسئلة متدرجة، سؤالًا واحدًا في كل مرة."]:["Explain this lesson step by step with a simple example.","Solve this problem and show givens, formula, substitution, and units.","Summarize the lesson and extract key definitions and formulas.","Test my understanding with five progressive questions, one at a time."])[i])}><span className="suggestion-icon">{s.icon}</span><span><b>{s.title}</b><small>{s.desc}</small></span><ArrowUp size={15} className="suggestion-arrow"/></button>)}</div><div className="capabilities"><span><Sparkles size={14}/> Thoughtful by design</span><i/><span><Layers3 size={14}/> Multimodal workspace</span><i/><span><Zap size={14}/> Built to move ideas forward</span></div></>}
