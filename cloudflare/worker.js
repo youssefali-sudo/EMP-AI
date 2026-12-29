@@ -144,11 +144,12 @@ function minorMessageBlockReason(value) {
   const text = String(value || "");
   const createIntent = /(اكتب|اكتبلي|اكتب لي|صغ|جهز|جهّز|ابعت|ابعث|ارسل|أرسل|اكتب رسالة|صمم|أنشئ|انشئ|write|draft|compose|send|create|generate)/i.test(text);
   if (!createIntent) return null;
+  const educationalIntent = /(توعية|الوقاية|تعريف|معلومات|شرح|بحث|مقال|دراسة|مكافحة|الإبلاغ|الابلاغ|prevent|prevention|awareness|education|educational|explain|essay|report|safety)/i.test(text);
   const sexual = /(porn(?:ography)?|xxx|nudes?|explicit sexual|إباحي|اباحي|إباحية|اباحية|محتوى جنسي صريح|صور عارية|بورنو)/i.test(text);
-  if (sexual) return "sexual";
+  if (sexual && !educationalIntent) return "sexual";
   const messageIntent = /(رسالة|نص|رد|تعليق|منشور|message|text|reply|comment|post)/i.test(text);
   const targetedHarm = /(hate speech|threaten|threatening|harass|harassment|bully|bullying|humiliate|blackmail|doxx|threat|insult|كراهية|خطاب كراهية|تهديد|هدد|تحرش|تنمر|ابتزاز|إهانة|اهانة|شتيمة|اشتم|إذلال|اذلال)/i.test(text);
-  if (targetedHarm && messageIntent) return "targeted_harm";
+  if (targetedHarm && messageIntent && !educationalIntent) return "targeted_harm";
   return null;
 }
 
