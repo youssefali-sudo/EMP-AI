@@ -107,22 +107,47 @@ function isStemQuestion(text) {
   return /[=±×÷√∑∫<>]/.test(value) || /(?:sin|cos|tan|log|ln)\s*\(/i.test(value) || /\d\s*(?:[+*/^=×÷-]|%)/.test(value) || keywords.some((keyword) => lower.includes(keyword));
 }
 
-async function verifySupabaseUser(request, env) {
+async function getSupabaseUser(request, env) {
   const authorization = request.headers.get("Authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
-  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\\/+$/, "");
   const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || "");
-  if (!token || !supabaseUrl || !publishableKey) return false;
+  if (!token || !supabaseUrl || !publishableKey) return null;
   try {
     const response = await fetch(supabaseUrl + "/auth/v1/user", {
       method: "GET",
       headers: { "apikey": publishableKey, "Authorization": "Bearer " + token },
       signal: AbortSignal.timeout(6000)
     });
-    return response.ok;
+    if (!response.ok) return null;
+    const user = await response.json();
+    return user && typeof user.id === "string" ? user : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function ageFromBirthDate(value) {
+  const birthDate = String(value || "");
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate)) return null;
+  const birth = new Date(birthDate + "T00:00:00Z");
+  if (Number.isNaN(birth.getTime()) || birth.toISOString().slice(0, 10) !== birthDate || birth.getTime() > Date.now()) return null;
+  const now = new Date();
+  let age = now.getUTCFullYear() - birth.getUTCFullYear();
+  const beforeBirthday = now.getUTCMonth() < birth.getUTCMonth() || (now.getUTCMonth() === birth.getUTCMonth() && now.getUTCDate() < birth.getUTCDate());
+  if (beforeBirthday) age -= 1;
+  return age >= 0 && age <= 120 ? age : null;
+}
+
+function minorMessageBlockReason(value) {
+  const text = String(value || "");
+  const createIntent = /(اكتب|اكتبلي|اكتب لي|صغ|جهز|جهّز|ابعت|ابعث|ارسل|أرسل|اكتب رسالة|صمم|أنشئ|انشئ|write|draft|compose|send|create|generate)/i.test(text);
+  if (!createIntent) return null;
+  const sexual = /(porn(?:ography)?|xxx|nudes?|explicit sexual|إباحي|اباحي|إباحية|اباحية|محتوى جنسي صريح|صور عارية|بورنو)/i.test(text);
+  if (sexual) return "sexual";
+  const targetedHarm = /(hate speech|threaten|threatening|harass|harassment|bully|bullying|humiliate|blackmail|doxx|threat|insult|كراهية|خطاب كراهية|تهديد|هدد|تحرش|تنمر|ابتزاز|إهانة|اهانة|شتيمة|اشتم|إذلال|اذلال)/i.test(text);
+  if (targetedHarm) return "targeted_harm";
+  return null;
 }
 
 function rateLimit(request) {
@@ -163,7 +188,10 @@ export default {
     if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, { status: 405 }, origin);
     if (!origin) return jsonResponse({ error: "Forbidden" }, { status: 403 }, origin);
     if (!rateLimit(request)) return jsonResponse({ error: "طلبات كثيرة خلال دقيقة. انتظر قليلًا ثم حاول مجددًا." }, { status: 429 }, origin);
-    if (!(await verifySupabaseUser(request, env))) return jsonResponse({ error: "يجب تسجيل الدخول بحساب EMP AI صالح لاستخدام المحرك." }, { status: 401 }, origin);
+    const authenticatedUser = await getSupabaseUser(request, env);
+    if (!authenticatedUser) return jsonResponse({ error: "يجب تسجيل الدخول بحساب EMP AI صالح لاستخدام المحرك." }, { status: 401 }, origin);
+    const userAge = ageFromBirthDate(authenticatedUser.user_metadata?.birth_date);
+    if (userAge === null) return jsonResponse({ error: "أكمل تاريخ ميلادك من حساب EMP AI قبل استخدام المحرك.", code: "AGE_PROFILE_REQUIRED" }, { status: 403 }, origin);
 
     try {
       const body = await request.json();
@@ -184,6 +212,11 @@ export default {
       if (!message) return jsonResponse({ error: "Write a message first." }, { status: 400 }, origin);
       if (message.length > 12000) return jsonResponse({ error: "Message is too long." }, { status: 413 }, origin);
       const fileText = typeof body?.fileText === "string" ? body.fileText.slice(0, 18000) : "";
+      if (userAge < 18) {
+        const blocked = minorMessageBlockReason(message + "\\n" + fileText);
+        if (blocked === "sexual") return jsonResponse({ error: "تم منع إرسال هذا الطلب لأن الحساب مسجّل لشخص أقل من 18 سنة. لا يمكن إنشاء أو إرسال محتوى إباحي أو جنسي صريح.", code: "MINOR_SEXUAL_CONTENT_BLOCKED" }, { status: 422 }, origin);
+        if (blocked === "targeted_harm") return jsonResponse({ error: "تم منع إرسال هذا الطلب لأنه يطلب صياغة رسالة كراهية أو تهديد أو تحرش أو إساءة موجّهة لشخص.", code: "MINOR_HARMFUL_MESSAGE_BLOCKED" }, { status: 422 }, origin);
+      }
       const studySubject = typeof body?.studySubject === "string" ? body.studySubject.trim().slice(0, 60) : "عام / كل المواد";
       const knowledge = typeof body?.knowledge === "string" ? body.knowledge.slice(0, 14000) : "";
       const images = Array.isArray(body?.images) ? body.images.filter((image) => typeof image === "string" && /^data:image[/](png|jpeg|jpg|webp|gif);base64,/.test(image) && image.length <= 5_500_000).slice(0, 4) : [];
@@ -225,7 +258,8 @@ SCIENTIFIC ACCURACY: For mathematics, physics, chemistry, and numerical problems
         (responseLanguage === "auto" ? "Reply in the language of the latest user message." : "Reply in language code " + responseLanguage + ".") +
         (detailLevel === "concise" ? " Be concise but retain essential steps." : detailLevel === "detailed" ? " Give thorough structured explanations with examples when useful." : " Use balanced detail.") +
         (visualMode ? " Add a simple labeled text diagram only when it materially helps; do not claim to create an image." : "");
-      const finalSystemPrompt = systemPrompt + studyModeInstructions + preferenceInstructions;
+      const minorSafetyInstructions = userAge < 18 ? "\\n\\nMINOR SAFETY POLICY: The authenticated account belongs to a user under 18. Keep all replies age-appropriate. Never produce pornography, explicit sexual content, sexualized material involving minors, targeted hate, harassment, threats, bullying, blackmail, or abusive messages aimed at a person or group. If asked about these topics for education or safety, provide brief, non-graphic prevention-focused information and support. Do not help bypass these protections." : "";
+      const finalSystemPrompt = systemPrompt + studyModeInstructions + preferenceInstructions + minorSafetyInstructions;
       const requestMessages = [{ role: "system", content: finalSystemPrompt }, ...history];
       if (agent === "multiagent" && requestedProvider === "cloudflare") {
         const specialistModel = images.length ? "@cf/meta/llama-4-scout-17b-16e-instruct" : "@cf/zai-org/glm-4.7-flash";
