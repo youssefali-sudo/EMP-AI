@@ -23,6 +23,16 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/build-android.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "app/icon.svg"
+      - "mobile-shell/**"
+      - "capacitor.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-android.yml"
 
 permissions:
   contents: write
@@ -82,6 +92,19 @@ jobs:
 
       - name: Generate Android project
         run: npx cap add android
+      - name: Register EMP AI OAuth deep link
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          if "com.empai.app" not in source:
+              deep_link = '\n                  <intent-filter android:autoVerify="false">\n                      <action android:name="android.intent.action.VIEW" />\n                      <category android:name="android.intent.category.DEFAULT" />\n                      <category android:name="android.intent.category.BROWSABLE" />\n                      <data android:scheme="com.empai.app" android:host="auth" android:path="/callback" />\n                  </intent-filter>\n'
+              if "</activity>" not in source:
+                  raise SystemExit("Could not locate Android activity")
+              source = source.replace("</activity>", deep_link + "            </activity>", 1)
+              manifest.write_text(source)
+          PY
 
       - name: Sync Capacitor
         run: npx cap sync android
