@@ -38,6 +38,7 @@ const suggestions = [
 export default function Home() {
   const supabase = getSupabaseBrowserClient();
   const [authUser,setAuthUser] = useState<SupabaseUser | null>(null);
+  const [isNativeApp,setIsNativeApp] = useState(false);
   const [authChecked,setAuthChecked] = useState(false);
   const [authOpen,setAuthOpen] = useState(false);
   const [authMode,setAuthMode] = useState<"signin"|"signup">("signin");
@@ -255,6 +256,8 @@ export default function Home() {
     localStorage.setItem("emp-ai-conversations", JSON.stringify(conversations));
     localStorage.setItem("emp-ai-active-chat-id", activeChatId);
   }, [conversations, activeChatId, historyLoaded]);
+
+  useEffect(() => { setIsNativeApp(Capacitor.isNativePlatform()); }, []);
 
   useEffect(() => {
     if (!authUser) { setAgeRequired(false); return; }
@@ -979,7 +982,7 @@ export default function Home() {
     }
   }
 
-  const experienceClass = Capacitor.isNativePlatform() ? "native-experience" : "web-experience";
+  const experienceClass = isNativeApp ? "native-experience" : "web-experience";
   if (!authChecked) return <main className={`auth-gate ${experienceClass}`} dir="auto"><div className="auth-gate-card"><div className="auth-mark"><Sparkles size={21}/></div><h1>EMP AI</h1><p>جارٍ التحقق من تسجيل الدخول…</p></div></main>;
   if (!authUser) return (
     <main className={`emp-landing ${experienceClass}`} dir="rtl" lang="ar">
@@ -1064,7 +1067,7 @@ export default function Home() {
       <div className="side-bottom"><a className="learn-link" href="/study"><span className="learn-icon"><GraduationCap size={19}/></span><span className="learn-copy"><b>Study Space</b><small>EMP Learn · AI Tutor</small></span><ExternalLink size={13}/></a><a className="learn-link" href="https://emp-learn.vercel.app/" target="_blank" rel="noreferrer"><span className="learn-icon"><GraduationCap size={19}/></span><span className="learn-copy"><b>EMP Learn</b><small>Learning platform</small></span><ExternalLink size={13}/></a><div className="social-block"><span className="social-caption">CONNECT WITH EMP</span><div className="social-links"><a href="https://www.instagram.com/emp.learn/" target="_blank" rel="noreferrer" aria-label="EMP Learn Instagram"><Instagram size={16}/></a><a href="https://www.youtube.com/@EMPLearn" target="_blank" rel="noreferrer" aria-label="EMP Learn YouTube"><Youtube size={16}/></a><a href="https://github.com/youssefali-sudo" target="_blank" rel="noreferrer" aria-label="EMP AI GitHub"><Github size={16}/></a></div></div><div className="profile profile-featured"><div className="avatar profile-avatar">{authUser?.email?.slice(0,1).toUpperCase() || "Y"}</div><div className="profile-details"><b>{authUser?.user_metadata?.full_name || authUser?.user_metadata?.name || "Youssef Ali"}</b><small><Github size={11}/> <a href="https://github.com/youssefali-sudo" target="_blank" rel="noreferrer">@youssefali-sudo</a></small><em>{authUser?.email || "EMP AI · Founder"}</em></div><a className="profile-github" href="https://github.com/youssefali-sudo" target="_blank" rel="noreferrer" aria-label="Open GitHub profile"><ExternalLink size={14}/></a></div></div>
     </aside>
     {menu&&<button className="scrim" onClick={()=>setMenu(false)} aria-label="Close menu"/>}
-    {Capacitor.isNativePlatform() && <nav className="native-bottom-nav" aria-label="تنقل التطبيق"><button className={workspaceView==="chat"?"active":""} onClick={()=>{setWorkspaceView("chat");setMenu(false);}}><MessageSquare size={19}/><span>المحادثة</span></button><button className={workspaceView==="projects"?"active":""} onClick={()=>{setWorkspaceView("projects");setMenu(false);}}><Layers3 size={19}/><span>المشروعات</span></button><button className={workspaceView==="library"?"active":""} onClick={()=>{setWorkspaceView("library");setMenu(false);}}><FileText size={19}/><span>المكتبة</span></button><button onClick={()=>setSettingsOpen(true)}><Settings2 size={19}/><span>الإعدادات</span></button></nav>}
+    {isNativeApp && <nav className="native-bottom-nav" aria-label="تنقل التطبيق"><button className={workspaceView==="chat"?"active":""} onClick={()=>{setWorkspaceView("chat");setMenu(false);}}><MessageSquare size={19}/><span>المحادثة</span></button><button className={workspaceView==="projects"?"active":""} onClick={()=>{setWorkspaceView("projects");setMenu(false);}}><Layers3 size={19}/><span>المشروعات</span></button><button className={workspaceView==="library"?"active":""} onClick={()=>{setWorkspaceView("library");setMenu(false);}}><FileText size={19}/><span>المكتبة</span></button><button onClick={()=>setSettingsOpen(true)}><Settings2 size={19}/><span>الإعدادات</span></button></nav>}
     <section className="main-area">
       
       <header className="topbar"><button className="menu-toggle" onClick={()=>setMenu(true)}><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{started?locale.chat:locale.newChat}</b></div><div className="top-actions"><span className="status"><span/> {locale.status}</span><button className="icon-button settings-trigger" onClick={()=>setSettingsOpen(true)} aria-label="Open settings" title="Settings"><Settings2 size={16}/></button><label className="language-picker" aria-label="Language"><Globe2 size={16}/><select value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.code} value={option.code}>{option.label}</option>)}</select></label>{authUser ? <button className="sign-in" onClick={signOut}><LogOut size={14}/> {authUser.email?.split("@")[0] || "Account"}</button> : <button className="sign-in" onClick={()=>{setAuthOpen(true);setAuthMessage("");}}><LockKeyhole size={14}/> {locale.signIn}</button>}</div></header>
