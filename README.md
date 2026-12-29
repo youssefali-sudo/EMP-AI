@@ -48,6 +48,10 @@ Configure `AI_PROVIDER`, `AI_BASE_URL`, and `AI_MODEL` in the deployment environ
 ## Important
 EMP AI owns its application and model-routing layer, but the language model itself is currently an external open model. Training an EMP foundation model from scratch is a separate, much larger research and compute project.
 
+## Supabase migration
+
+Before using the newer reasoning, educator, and multi-agent modes with cloud conversation sync, run `supabase/agent-modes-migration.sql` once in Supabase Dashboard → SQL Editor. It only updates the allowed `agent_id` values on the existing conversations table.
+
 ## Android app and shared web account
 
 The Android package opens the deployed EMP AI web experience inside Capacitor. This keeps the web and Android app on the same Supabase authentication, conversations, projects, library, and settings instead of maintaining a separate native-only account store.
