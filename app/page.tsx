@@ -43,6 +43,10 @@ export default function Home() {
   const [authMode,setAuthMode] = useState<"signin"|"signup">("signin");
   const [authEmail,setAuthEmail] = useState("");
   const [authPassword,setAuthPassword] = useState("");
+  const [birthDate,setBirthDate] = useState("");
+  const [ageRequired,setAgeRequired] = useState(false);
+  const [ageBusy,setAgeBusy] = useState(false);
+  const [ageMessage,setAgeMessage] = useState("");
   const [authBusy,setAuthBusy] = useState(false);
   const [authMessage,setAuthMessage] = useState("");
   const [cloudReady,setCloudReady] = useState(false);
@@ -253,6 +257,39 @@ export default function Home() {
   }, [conversations, activeChatId, historyLoaded]);
 
   useEffect(() => {
+    if (!authUser) { setAgeRequired(false); return; }
+    const savedBirthDate = String(authUser.user_metadata?.birth_date || "");
+    setBirthDate(savedBirthDate);
+    const parsed = new Date(savedBirthDate + "T00:00:00Z");
+    const valid = /^\d{4}-\d{2}-\d{2}$/.test(savedBirthDate) && !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0,10) === savedBirthDate && parsed.getTime() <= Date.now();
+    setAgeRequired(!valid);
+  }, [authUser?.id, authUser?.user_metadata?.birth_date]);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !supabase) return;
+    let listener: { remove: () => Promise<void> } | undefined;
+    let cancelled = false;
+    (async () => {
+      const { App } = await import("@capacitor/app");
+      if (cancelled) return;
+      listener = await App.addListener("appUrlOpen", async ({ url }) => {
+        if (!url.startsWith("com.empai.app://auth/callback")) return;
+        try {
+          const code = new URL(url).searchParams.get("code");
+          if (!code) throw new Error("لم يصل رمز تسجيل الدخول من مزود الحساب.");
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+          const { Browser } = await import("@capacitor/browser");
+          await Browser.close().catch(() => undefined);
+        } catch (error) {
+          setAuthMessage(error instanceof Error ? error.message : "تعذر إكمال تسجيل الدخول.");
+        }
+      });
+    })().catch(error => setAuthMessage(error instanceof Error ? error.message : "تعذر تهيئة تسجيل الدخول الآمن."));
+    return () => { cancelled = true; void listener?.remove(); };
+  }, [supabase]);
+
+  useEffect(() => {
     if (!supabase) {
       setAuthMessage("إعدادات تسجيل الدخول غير مكتملة. أضف NEXT_PUBLIC_SUPABASE_URL و NEXT_PUBLIC_SUPABASE_ANON_KEY في إعدادات النشر.");
       setAuthChecked(true);
@@ -427,31 +464,58 @@ export default function Home() {
     if (!supabase) { setAuthMessage("إعدادات تسجيل الدخول غير مكتملة في Supabase."); return; }
     setAuthBusy(true);
     setAuthMessage("");
+    const native = Capacitor.isNativePlatform();
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}/`,
+          redirectTo: native ? "com.empai.app://auth/callback" : `${window.location.origin}/`,
+          skipBrowserRedirect: native,
           ...(provider === "github" ? { scopes: "read:user user:email" } : {})
         }
       });
-      if (error) setAuthMessage(error.message);
+      if (error) throw error;
+      if (native && data.url) {
+        const { Browser } = await import("@capacitor/browser");
+        await Browser.open({ url: data.url });
+      }
     } catch (e) {
       setAuthMessage(e instanceof Error ? e.message : "تعذر بدء تسجيل الدخول.");
+    } finally {
       setAuthBusy(false);
     }
   }
 
   async function submitAuth() {
     if (!supabase) { setAuthMessage("أضف إعدادات Supabase في Vercel أولًا."); return; }
+    if (authMode === "signup") {
+      const parsed = new Date(birthDate + "T00:00:00Z");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0,10) !== birthDate || parsed.getTime() > Date.now()) {
+        setAuthMessage("أدخل تاريخ ميلاد صحيحًا للمتابعة."); return;
+      }
+    }
     setAuthBusy(true); setAuthMessage("");
     const result = authMode === "signup"
-      ? await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword, options: { emailRedirectTo: `${window.location.origin}/` } })
+      ? await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword, options: { data: { birth_date: birthDate }, emailRedirectTo: `${window.location.origin}/` } })
       : await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
     setAuthBusy(false);
     if (result.error) { setAuthMessage(result.error.message); return; }
     if (authMode === "signup" && !result.data.session) setAuthMessage("تم إنشاء الحساب. راجع بريدك لتأكيد التسجيل، ثم سجّل الدخول.");
     else { setAuthOpen(false); setAuthPassword(""); setAuthMessage(""); }
+  }
+
+  async function saveBirthDate() {
+    if (!supabase || !authUser) return;
+    const parsed = new Date(birthDate + "T00:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0,10) !== birthDate || parsed.getTime() > Date.now()) {
+      setAgeMessage("أدخل تاريخ ميلاد صحيحًا."); return;
+    }
+    setAgeBusy(true); setAgeMessage("");
+    const { data, error } = await supabase.auth.updateUser({ data: { birth_date: birthDate } });
+    setAgeBusy(false);
+    if (error) { setAgeMessage(error.message); return; }
+    if (data.user) setAuthUser(data.user);
+    setAgeRequired(false);
   }
 
   async function signOut() {
@@ -713,6 +777,8 @@ export default function Home() {
       return;
     }
 
+    if (!authUser.user_metadata?.birth_date) { setAgeRequired(true); setError("أكمل تاريخ الميلاد أولًا للمتابعة."); return; }
+
     setBusy(true);
     setError("");
     try {
@@ -966,9 +1032,10 @@ export default function Home() {
           </div>
           <div className="landing-auth-divider"><span>أو بالبريد الإلكتروني</span></div>
           <label>البريد الإلكتروني<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label>
+          {authMode === "signup" && <label>تاريخ الميلاد<input type="date" value={birthDate} max={new Date().toISOString().slice(0,10)} onChange={e=>setBirthDate(e.target.value)} required/></label>}
           <label>كلمة المرور<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="6 أحرف على الأقل" autoComplete={authMode === "signup" ? "new-password" : "current-password"}/></label>
           {authMessage && <div className="auth-message">{authMessage}</div>}
-          <button className="auth-submit" disabled={authBusy || !authEmail.trim() || authPassword.length < 6 || !supabase} onClick={submitAuth}>{authBusy ? "جارٍ التحقق…" : authMode === "signup" ? "إنشاء حساب" : "تسجيل الدخول"}</button>
+          <button className="auth-submit" disabled={authBusy || !authEmail.trim() || authPassword.length < 6 || !supabase || (authMode === "signup" && !birthDate)} onClick={submitAuth}>{authBusy ? "جارٍ التحقق…" : authMode === "signup" ? "إنشاء حساب" : "تسجيل الدخول"}</button>
           <button className="auth-switch" onClick={()=>{setAuthMode(authMode === "signup" ? "signin" : "signup");setAuthMessage("");}}>{authMode === "signup" ? "لديك حساب بالفعل؟ سجّل الدخول" : "مستخدم جديد؟ أنشئ حسابًا"}</button>
           {!supabase && <small className="auth-config-note">خدمة تسجيل الدخول غير مضبوطة بعد. يلزم إعداد Supabase.</small>}
         </section>
@@ -996,6 +1063,7 @@ export default function Home() {
       <div className="side-bottom"><a className="learn-link" href="/study"><span className="learn-icon"><GraduationCap size={19}/></span><span className="learn-copy"><b>Study Space</b><small>EMP Learn · AI Tutor</small></span><ExternalLink size={13}/></a><a className="learn-link" href="https://emp-learn.vercel.app/" target="_blank" rel="noreferrer"><span className="learn-icon"><GraduationCap size={19}/></span><span className="learn-copy"><b>EMP Learn</b><small>Learning platform</small></span><ExternalLink size={13}/></a><div className="social-block"><span className="social-caption">CONNECT WITH EMP</span><div className="social-links"><a href="https://www.instagram.com/emp.learn/" target="_blank" rel="noreferrer" aria-label="EMP Learn Instagram"><Instagram size={16}/></a><a href="https://www.youtube.com/@EMPLearn" target="_blank" rel="noreferrer" aria-label="EMP Learn YouTube"><Youtube size={16}/></a><a href="https://github.com/youssefali-sudo" target="_blank" rel="noreferrer" aria-label="EMP AI GitHub"><Github size={16}/></a></div></div><div className="profile profile-featured"><div className="avatar profile-avatar">{authUser?.email?.slice(0,1).toUpperCase() || "Y"}</div><div className="profile-details"><b>{authUser?.user_metadata?.full_name || authUser?.user_metadata?.name || "Youssef Ali"}</b><small><Github size={11}/> <a href="https://github.com/youssefali-sudo" target="_blank" rel="noreferrer">@youssefali-sudo</a></small><em>{authUser?.email || "EMP AI · Founder"}</em></div><a className="profile-github" href="https://github.com/youssefali-sudo" target="_blank" rel="noreferrer" aria-label="Open GitHub profile"><ExternalLink size={14}/></a></div></div>
     </aside>
     {menu&&<button className="scrim" onClick={()=>setMenu(false)} aria-label="Close menu"/>}
+    {Capacitor.isNativePlatform() && <nav className="native-bottom-nav" aria-label="تنقل التطبيق"><button className={workspaceView==="chat"?"active":""} onClick={()=>{setWorkspaceView("chat");setMenu(false);}}><MessageSquare size={19}/><span>المحادثة</span></button><button className={workspaceView==="projects"?"active":""} onClick={()=>{setWorkspaceView("projects");setMenu(false);}}><Layers3 size={19}/><span>المشروعات</span></button><button className={workspaceView==="library"?"active":""} onClick={()=>{setWorkspaceView("library");setMenu(false);}}><FileText size={19}/><span>المكتبة</span></button><button onClick={()=>setSettingsOpen(true)}><Settings2 size={19}/><span>الإعدادات</span></button></nav>}
     <section className="main-area">
       
       <header className="topbar"><button className="menu-toggle" onClick={()=>setMenu(true)}><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{started?locale.chat:locale.newChat}</b></div><div className="top-actions"><span className="status"><span/> {locale.status}</span><button className="icon-button settings-trigger" onClick={()=>setSettingsOpen(true)} aria-label="Open settings" title="Settings"><Settings2 size={16}/></button><label className="language-picker" aria-label="Language"><Globe2 size={16}/><select value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.code} value={option.code}>{option.label}</option>)}</select></label>{authUser ? <button className="sign-in" onClick={signOut}><LogOut size={14}/> {authUser.email?.split("@")[0] || "Account"}</button> : <button className="sign-in" onClick={()=>{setAuthOpen(true);setAuthMessage("");}}><LockKeyhole size={14}/> {locale.signIn}</button>}</div></header>
@@ -1105,5 +1173,6 @@ export default function Home() {
       </div>
       <footer className="settings-foot settings-foot-pro"><span><ShieldCheck size={14}/> {activeLanguage==="ar"?"تُحفظ تفضيلاتك على هذا الجهاز تلقائيًا.":"Your preferences are saved on this device."}</span><button onClick={()=>setSettingsOpen(false)}>{activeLanguage==="ar"?"تم":"Done"} <ArrowUp size={14}/></button></footer>
     </section></div>}{authOpen && <div className="auth-backdrop" role="presentation" onClick={()=>setAuthOpen(false)}><section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e=>e.stopPropagation()}><button className="auth-close" onClick={()=>setAuthOpen(false)} aria-label="Close"><X size={18}/></button><div className="auth-mark"><Sparkles size={21}/></div><h2 id="auth-title">{authMode==="signup"?"Create your EMP AI account":"Welcome back"}</h2><p>{authMode==="signup"?"Your conversations will sync across devices.":"Sign in to sync your conversations across devices."}</p><div className="auth-oauth"><button type="button" disabled={authBusy||!supabase} onClick={()=>signInWithProvider("google")}><span className="oauth-google">G</span><span>Continue with Google</span></button><button type="button" disabled={authBusy||!supabase} onClick={()=>signInWithProvider("github")}><Github size={18}/><span>Continue with GitHub</span></button></div><div className="auth-divider"><span>OR CONTINUE WITH EMAIL</span></div><label>Email<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label><label>Password<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="At least 6 characters" autoComplete={authMode==="signup"?"new-password":"current-password"}/></label>{authMessage&&<div className="auth-message">{authMessage}</div>}<button className="auth-submit" disabled={authBusy||!authEmail.trim()||authPassword.length<6} onClick={submitAuth}>{authBusy?"Please wait…":authMode==="signup"?"Create account":"Sign in"}</button><button className="auth-switch" onClick={()=>{setAuthMode(authMode==="signup"?"signin":"signup");setAuthMessage("");}}>{authMode==="signup"?"Already have an account? Sign in":"New to EMP AI? Create an account"}</button>{!supabase&&<small className="auth-config-note">Supabase environment variables are not configured yet.</small>}</section></div>}
+  {ageRequired && authUser && <div className="auth-backdrop age-gate-backdrop" role="presentation"><section className="auth-modal age-gate-modal" role="dialog" aria-modal="true" aria-labelledby="age-gate-title"><div className="auth-mark"><ShieldCheck size={21}/></div><h2 id="age-gate-title">أكمل بيانات العمر</h2><p>أدخل تاريخ ميلادك لتفعيل إعدادات الأمان المناسبة لعمرك. لن تتمكن من إرسال الرسائل قبل إكمال هذه الخطوة.</p><label>تاريخ الميلاد<input type="date" value={birthDate} max={new Date().toISOString().slice(0,10)} onChange={e=>setBirthDate(e.target.value)} required/></label>{ageMessage&&<div className="auth-message">{ageMessage}</div>}<button className="auth-submit" disabled={ageBusy||!birthDate} onClick={saveBirthDate}>{ageBusy?"جارٍ الحفظ…":"حفظ ومتابعة"}</button></section></div>}
   </main>;
 }
