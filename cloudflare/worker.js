@@ -110,7 +110,8 @@ function isStemQuestion(text) {
 async function getSupabaseUser(request, env) {
   const authorization = request.headers.get("Authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
-  const supabaseUrl = new URL(String(env.SUPABASE_URL || "")).origin;
+  let supabaseUrl = "";
+  try { supabaseUrl = new URL(String(env.SUPABASE_URL || "")).origin; } catch { return null; }
   const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || "");
   if (!token || !supabaseUrl || !publishableKey) return null;
   try {
@@ -145,8 +146,9 @@ function minorMessageBlockReason(value) {
   if (!createIntent) return null;
   const sexual = /(porn(?:ography)?|xxx|nudes?|explicit sexual|إباحي|اباحي|إباحية|اباحية|محتوى جنسي صريح|صور عارية|بورنو)/i.test(text);
   if (sexual) return "sexual";
+  const messageIntent = /(رسالة|نص|رد|تعليق|منشور|message|text|reply|comment|post)/i.test(text);
   const targetedHarm = /(hate speech|threaten|threatening|harass|harassment|bully|bullying|humiliate|blackmail|doxx|threat|insult|كراهية|خطاب كراهية|تهديد|هدد|تحرش|تنمر|ابتزاز|إهانة|اهانة|شتيمة|اشتم|إذلال|اذلال)/i.test(text);
-  if (targetedHarm) return "targeted_harm";
+  if (targetedHarm && messageIntent) return "targeted_harm";
   return null;
 }
 
@@ -213,7 +215,10 @@ export default {
       if (message.length > 12000) return jsonResponse({ error: "Message is too long." }, { status: 413 }, origin);
       const fileText = typeof body?.fileText === "string" ? body.fileText.slice(0, 18000) : "";
       if (userAge < 18) {
-        const blocked = minorMessageBlockReason(message + "\\n" + fileText);
+        const priorUserText = Array.isArray(body?.messages)
+          ? body.messages.filter((item) => item?.role === "user" && typeof item.content === "string").slice(-4).map((item) => item.content).join("\\n")
+          : "";
+        const blocked = minorMessageBlockReason([message, fileText, priorUserText].join("\\n"));
         if (blocked === "sexual") return jsonResponse({ error: "تم منع إرسال هذا الطلب لأن الحساب مسجّل لشخص أقل من 18 سنة. لا يمكن إنشاء أو إرسال محتوى إباحي أو جنسي صريح.", code: "MINOR_SEXUAL_CONTENT_BLOCKED" }, { status: 422 }, origin);
         if (blocked === "targeted_harm") return jsonResponse({ error: "تم منع إرسال هذا الطلب لأنه يطلب صياغة رسالة كراهية أو تهديد أو تحرش أو إساءة موجّهة لشخص.", code: "MINOR_HARMFUL_MESSAGE_BLOCKED" }, { status: 422 }, origin);
       }
