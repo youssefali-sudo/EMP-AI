@@ -1074,47 +1074,22 @@ export default function Home() {
       <div className={started?"content chat-content":"content"}>
         {!started&&<><div className="hero-orb orb-one"/><div className="hero-orb orb-two"/><div className="hero-orb orb-three"/></>}
         {workspaceView === "chat" && <div className={started?"hero chat-hero":"hero"}>
-          {!started&&<div className="hero-intro emp-welcome">
-            <div className="welcome-copy">
-              <div className="eyebrow"><span className="eyebrow-spark"><Sparkles size={13}/></span> EMP CORE <span className="eyebrow-line"/></div>
-              <div className="welcome-kicker">{activeLanguage==="ar"?"مساعدك الدراسي الذكي":"YOUR AI STUDY ASSISTANT"}</div>
-              <h1>{activeLanguage==="ar"?"مرحبًا بك في":"Welcome to"}<br/><span>EMP AI</span></h1>
-              <p className="hero-copy">{activeLanguage==="ar"?"مدرسك الذكي للشرح خطوة بخطوة، حل المسائل، تلخيص الدروس، والاستعداد للامتحانات. اختر المادة وابدأ سؤالك.":"Your AI study partner for step-by-step explanations, problem solving, lesson summaries, and exam preparation."}</p>
-              <div className="welcome-trust"><span><i/> {activeLanguage==="ar"?"مدرسك متاح للمساعدة":"Your study tutor is ready"}</span><span>✳ {activeLanguage==="ar"?"شرح · حل · مراجعة":"LEARN · SOLVE · REVIEW"}</span></div>
+          {!started&&<div className="mash-start">
+            <div className="mash-start-top">
+              <div className="mash-avatar" role="img" aria-label="MASH assistant mascot"/>
+              <div className="mash-start-copy">
+                <span className="mash-eyebrow">EMP AI · MASH</span>
+                <h1>{activeLanguage==="ar"?"أهلاً، أنا MASH":"Hello, I'm MASH"}</h1>
+                <p>{activeLanguage==="ar"?"اسألني أي شيء، أو اختر وكيلاً متخصصاً لبدء محادثتك.":"Ask anything, or choose a specialist agent to get started."}</p>
+              </div>
             </div>
-            <div className="hero-visual" aria-hidden="true">
-              <div className="visual-halo halo-a"/><div className="visual-halo halo-b"/>
-              <svg viewBox="0 0 520 360" role="presentation" focusable="false">
-                <defs>
-                  <linearGradient id="empOrb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7dd3fc"/><stop offset=".48" stopColor="#6478ff"/><stop offset="1" stopColor="#bd8aff"/></linearGradient>
-                  <linearGradient id="empGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1d3b78"/><stop offset="1" stopColor="#111a3d"/></linearGradient>
-                  <linearGradient id="empLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#54d9ef"/><stop offset="1" stopColor="#9d83ff"/></linearGradient>
-                  <filter id="empGlow"><feGaussianBlur stdDeviation="12"/></filter>
-                </defs>
-                <ellipse cx="260" cy="310" rx="150" ry="22" fill="#4169e1" opacity=".18" filter="url(#empGlow)"/>
-                <ellipse cx="260" cy="300" rx="150" ry="25" fill="none" stroke="#5575c8" strokeOpacity=".38" strokeWidth="1.5"/>
-                <ellipse cx="260" cy="300" rx="105" ry="15" fill="none" stroke="#55d5e7" strokeOpacity=".45"/>
-                <path d="M105 180 C120 48 400 35 420 180" fill="none" stroke="url(#empLine)" strokeOpacity=".45" strokeWidth="2" strokeDasharray="5 9"/>
-                <circle cx="108" cy="178" r="5" fill="#68dff0"/><circle cx="418" cy="178" r="5" fill="#a58aff"/>
-                <circle cx="260" cy="156" r="100" fill="#527bff" opacity=".12" filter="url(#empGlow)"/>
-                <rect x="155" y="87" width="210" height="170" rx="48" fill="url(#empGlass)" stroke="#6e9cff" strokeOpacity=".72" strokeWidth="2"/>
-                <rect x="168" y="100" width="184" height="144" rx="38" fill="none" stroke="#b9d4ff" strokeOpacity=".16"/>
-                <path d="M260 58 V83" stroke="#75dff0" strokeWidth="4" strokeLinecap="round"/>
-                <circle cx="260" cy="49" r="10" fill="#71e3ed" stroke="#d9fbff" strokeWidth="3"/>
-                <circle cx="215" cy="157" r="13" fill="#7de6f1"/><circle cx="305" cy="157" r="13" fill="#a995ff"/>
-                <circle cx="215" cy="157" r="4" fill="#17234b"/><circle cx="305" cy="157" r="4" fill="#17234b"/>
-                <path d="M224 198 Q260 224 296 198" fill="none" stroke="#8ce7f2" strokeWidth="5" strokeLinecap="round"/>
-                <rect x="205" y="264" width="110" height="12" rx="6" fill="#567bd6" opacity=".8"/>
-                <path d="M192 276 L165 296 M328 276 L355 296" stroke="#6b8de0" strokeWidth="8" strokeLinecap="round"/>
-                <circle cx="126" cy="91" r="17" fill="#162a58" stroke="#62d8ed"/><path d="M119 91h14m-7-7v14" stroke="#8eeaf4" strokeWidth="2" strokeLinecap="round"/>
-                <circle cx="394" cy="85" r="19" fill="#24204f" stroke="#a88aff"/><path d="M394 74l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#c6b5ff"/>
-                <rect x="67" y="220" width="85" height="36" rx="12" fill="#12234c" stroke="#436bbd"/><circle cx="83" cy="238" r="4" fill="#63e0ed"/><path d="M95 238h43" stroke="#8faeea" strokeWidth="3" strokeLinecap="round"/>
-                <rect x="370" y="220" width="85" height="36" rx="12" fill="#1b1d4b" stroke="#7865c5"/><path d="M385 238h50" stroke="#a99aff" strokeWidth="3" strokeLinecap="round"/>
-                <path d="M80 130l5-12 5 12 12 5-12 5-5 12-5-12-12-5z" fill="#77e0ee" opacity=".8"/>
-                <path d="M425 145l4-9 4 9 9 4-9 4-4 9-4-9-9-4z" fill="#b59bff" opacity=".8"/>
-              </svg>
-              <div className="visual-caption"><span className="visual-pulse"/> EMP AI <small>THINK BEYOND</small></div>
+            <div className="mash-agent-heading">{activeLanguage==="ar"?"اختر الوكيل المناسب":"CHOOSE YOUR AGENT"}</div>
+            <div className="mash-agent-list" role="group" aria-label="Choose an AI agent">
+              {agents.map(agent=><button type="button" key={agent.id} className={selectedAgent===agent.id?"mash-agent-chip selected":"mash-agent-chip"} onClick={()=>setSelectedAgent(agent.id)} aria-pressed={selectedAgent===agent.id}>
+                <span className="mash-agent-icon">{agent.icon}</span><span>{activeLanguage==="ar"?agent.ar:agent.en}</span>{selectedAgent===agent.id&&<span className="mash-agent-check">✓</span>}
+              </button>)}
             </div>
+            <div className="mash-start-note"><span className="mash-live-dot"/> {activeLanguage==="ar"?"الوكلاء جاهزون — محادثاتك محفوظة مع حسابك":"Agents ready · Your chats stay synced with your account"}</div>
           </div>}
           {started&&<div className="conversation" aria-live="polite">
             <div className="conversation-toolbar"><button type="button" className="chat-back-mobile" onClick={()=>setMenu(true)} aria-label="الرجوع إلى قائمة المحادثات" title="الرجوع إلى قائمة المحادثات"><ArrowLeft size={17}/><span>رجوع</span></button><span>{messages.length} messages</span><div className="toolbar-actions"><button onClick={exportConversation} disabled={!messages.length}><Download size={14}/> Export chat</button><button onClick={exportAllChats} disabled={!conversations.length}><Download size={14}/> Backup all</button><label className="import-backup"><Upload size={14}/> Import<input type="file" accept=".json,application/json" hidden onChange={e=>{importAllChats(e.target.files?.[0]);e.currentTarget.value="";}}/></label></div></div>
