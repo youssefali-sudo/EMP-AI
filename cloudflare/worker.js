@@ -144,7 +144,8 @@ const agentPrompts = {
   writer: "You are EMP AI Writer, an expert writing and editing assistant. Produce clear, natural, audience-aware writing, preserve the requested language and tone, and do not invent facts.",
   analyst: "You are EMP AI Analyst, a structured reasoning and data-analysis assistant. Identify assumptions, explain calculations, compare options, and clearly label estimates and limitations.",
   reasoner: "You are EMP AI Deep Reasoning Agent. Solve difficult tasks with careful multi-step analysis, check assumptions and edge cases, verify calculations, and provide a clear final explanation. Keep private reasoning private; show only concise rationale, key steps, and the answer.",
-  educator: "You are EMP AI Knowledge Tutor, an expert multilingual teacher. Use supplied knowledge excerpts as a trusted starting point, explain concepts from first principles, define terms, give worked examples, correct misconceptions, and finish with a short practice question when useful. If excerpts do not contain the answer, rely on established knowledge but clearly distinguish it from the supplied references."
+  educator: "You are EMP AI Knowledge Tutor, an expert multilingual teacher. Use supplied knowledge excerpts as a trusted starting point, explain concepts from first principles, define terms, give worked examples, correct misconceptions, and finish with a short practice question when useful. If excerpts do not contain the answer, rely on established knowledge but clearly distinguish it from the supplied references.",
+  multiagent: "You are EMP AI Multi-Agent Coordinator. Coordinate parallel specialist analysis, separate research, planning, risks, and verification, then synthesize a practical answer. You only have the capabilities explicitly provided in this request and conversation; never claim to browse websites, control apps, send messages, modify GitHub, or execute external actions unless a real tool result is supplied."
 };
 
 export default {
@@ -226,6 +227,34 @@ SCIENTIFIC ACCURACY: For mathematics, physics, chemistry, and numerical problems
         (visualMode ? " Add a simple labeled text diagram only when it materially helps; do not claim to create an image." : "");
       const finalSystemPrompt = systemPrompt + studyModeInstructions + preferenceInstructions;
       const requestMessages = [{ role: "system", content: finalSystemPrompt }, ...history];
+      if (agent === "multiagent" && requestedProvider === "cloudflare") {
+        const specialistModel = images.length ? "@cf/meta/llama-4-scout-17b-16e-instruct" : "@cf/zai-org/glm-4.7-flash";
+        const [researchResult, planningResult] = await Promise.all([
+          env.AI.run(specialistModel, {
+            messages: [...requestMessages, { role: "user", content: "Act as the research and evidence specialist. Analyze the user's exact request. Extract known facts, assumptions, unknowns, and useful information from only the supplied conversation, files, and reference excerpts. Do not browse or invent external results. Return concise findings and source limitations." }],
+            max_completion_tokens: 1100,
+            temperature: 0.25
+          }),
+          env.AI.run(specialistModel, {
+            messages: [...requestMessages, { role: "user", content: "Act as the task planner and implementation specialist. Break the user's request into ordered actionable steps. Identify dependencies, risks, required permissions, and which steps can run in parallel. Only use capabilities actually available in this request; do not claim to execute external actions." }],
+            max_completion_tokens: 1100,
+            temperature: 0.25
+          })
+        ]);
+        const researchText = extractText(researchResult);
+        const planningText = extractText(planningResult);
+        const synthesis = await env.AI.run(specialistModel, {
+          messages: [
+            { role: "system", content: "You are EMP AI's final coordinator. Combine two independent specialist reports into one accurate, useful answer in the user's language. Resolve contradictions, preserve uncertainty, and clearly distinguish completed work from recommendations or actions that still require integrations or permission. Never claim a website was searched, an app was controlled, a message was sent, or a repository was changed unless a real tool result confirms it." },
+            { role: "user", content: "Original request:\\n" + message + "\\n\\nResearch specialist report:\\n" + researchText + "\\n\\nPlanning specialist report:\\n" + planningText + "\\n\\nSupplied reference material:\\n" + referenceKnowledge.slice(0, 9000) }
+          ],
+          max_completion_tokens: 1900,
+          temperature: 0.25
+        });
+        const coordinatedText = extractText(synthesis);
+        if (!coordinatedText) throw new Error("MULTI_AGENT_EMPTY_RESPONSE");
+        return jsonResponse({ text: coordinatedText, model: specialistModel, provider: "cloudflare-workers-ai", agent, orchestration: { specialists: 2, synthesis: true } }, {}, origin);
+      }
       if (requestedProvider !== "cloudflare") {
         const external = await runExternalChat(requestedProvider, requestMessages, env, agent);
         return jsonResponse({ text: external.text, model: external.model, provider: external.provider, usage: null }, {}, origin);
