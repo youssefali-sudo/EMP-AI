@@ -6,7 +6,7 @@ create table if not exists public.conversations (
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null default 'New conversation',
   agent_id text not null default 'general'
-    check (agent_id in ('general','developer','researcher','tutor','writer','analyst')),
+    check (agent_id in ('general','developer','researcher','tutor','writer','analyst','reasoner','educator','multiagent')),
   messages jsonb not null default '[]'::jsonb
     check (jsonb_typeof(messages) = 'array'),
   created_at timestamptz not null default now(),
