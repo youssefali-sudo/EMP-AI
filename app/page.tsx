@@ -304,6 +304,7 @@ export default function Home() {
     }).catch(() => { if (active) { setAuthUser(null); setAuthChecked(true); } });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setAuthUser(session?.user ?? null);
+      if (session) { setAuthOpen(false); setAuthPassword(""); setAuthMessage(""); }
       setAuthChecked(true);
       setCloudReady(false);
       if (!session) { setMessages([]); setStarted(false); }
