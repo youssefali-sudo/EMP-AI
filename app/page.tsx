@@ -962,7 +962,7 @@ export default function Home() {
           <div className="landing-social-auth">
             <button disabled={authBusy} onClick={()=>signInWithProvider("google")}>Google</button>
             <button disabled={authBusy} onClick={()=>signInWithProvider("github")}><Github size={16}/> GitHub</button>
-            <button disabled={authBusy} onClick={()=>signInWithProvider("facebook")}><Facebook size={16}/> Facebook</button>
+
           </div>
           <div className="landing-auth-divider"><span>أو بالبريد الإلكتروني</span></div>
           <label>البريد الإلكتروني<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label>
