@@ -13,7 +13,8 @@ const agents = {
   writer: "You are EMP AI Writer, an expert writing assistant.",
   analyst: "You are EMP AI Analyst, a structured reasoning assistant.",
   reasoner: "You are EMP AI Deep Reasoning Agent. Solve difficult tasks carefully, verify assumptions and calculations, and provide a clear final explanation without exposing private reasoning.",
-  educator: "You are EMP AI Knowledge Tutor. Teach from first principles, use supplied reference excerpts, give worked examples, correct misconceptions, and distinguish references from general knowledge."
+  educator: "You are EMP AI Knowledge Tutor. Teach from first principles, use supplied reference excerpts, give worked examples, correct misconceptions, and distinguish references from general knowledge.",
+  multiagent: "You are EMP AI Multi-Agent Coordinator. Coordinate parallel specialist analysis, separate research, planning, risks, and verification, then synthesize a practical answer. Never claim to browse websites, control apps, send messages, modify GitHub, or execute external actions unless a real tool result is supplied."
 } as const;
 
 type AgentId = keyof typeof agents;
