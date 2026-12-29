@@ -47,3 +47,23 @@ Configure `AI_PROVIDER`, `AI_BASE_URL`, and `AI_MODEL` in the deployment environ
 
 ## Important
 EMP AI owns its application and model-routing layer, but the language model itself is currently an external open model. Training an EMP foundation model from scratch is a separate, much larger research and compute project.
+
+## Supabase migration
+
+Before using the newer reasoning, educator, and multi-agent modes with cloud conversation sync, run `supabase/agent-modes-migration.sql` once in Supabase Dashboard → SQL Editor. It only updates the allowed `agent_id` values on the existing conversations table.
+
+## Android app and shared web account
+
+The Android package opens the deployed EMP AI web experience inside Capacitor. This keeps the web and Android app on the same Supabase authentication, conversations, projects, library, and settings instead of maintaining a separate native-only account store.
+
+For Google and GitHub OAuth on Android, add this exact URL to **Supabase Dashboard → Authentication → URL Configuration → Redirect URLs**:
+
+`com.empai.app://auth/callback`
+
+The Android build registers the matching deep link and completes the Supabase PKCE callback through the system browser.
+
+## Age-aware safety
+
+New accounts collect a date of birth and store it in Supabase Auth user metadata as `birth_date`. Existing OAuth accounts are prompted to complete the same field before sending messages. The Cloudflare AI gateway checks the authenticated user's metadata and applies additional age-appropriate restrictions to requests from users under 18. This is a self-declared age gate, not identity or age verification.
+
+The current project does not have a WhatsApp Business/API connection and cannot intercept or block messages composed directly inside the separate WhatsApp app. The safety checks apply to messages sent through EMP AI.

@@ -5,6 +5,9 @@ on:
     paths:
       - "app/**"
       - "lib/**"
+      - "cloudflare/**"
+      - "supabase/**"
+      - "wrangler.toml"
       - "package.json"
       - "next.config.ts"
       - "tsconfig.json"
@@ -14,6 +17,9 @@ on:
     paths:
       - "app/**"
       - "lib/**"
+      - "cloudflare/**"
+      - "supabase/**"
+      - "wrangler.toml"
       - "package.json"
       - "next.config.ts"
       - "tsconfig.json"
@@ -32,5 +38,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Validate Cloudflare Worker syntax
+        run: node --check cloudflare/worker.js
       - name: Build Next.js website
         run: npm run build

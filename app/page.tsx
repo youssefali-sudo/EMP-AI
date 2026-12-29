@@ -8,7 +8,7 @@ type ChatMessage = { role: "user" | "assistant"; content: string };
 type LibraryItem = { id: string; name: string; path: string; mime_type: string; size: number; created_at: string };
 type ProjectItem = { id: string; name: string; description: string; created_at: string };
 type PendingAttachment = { name: string; images: string[]; fileText: string };
-type AgentId = "general" | "developer" | "researcher" | "tutor" | "writer" | "analyst" | "reasoner" | "educator";
+type AgentId = "general" | "developer" | "researcher" | "tutor" | "writer" | "analyst" | "reasoner" | "educator" | "multiagent";
 type ProviderId = "cloudflare" | "mistral" | "ollama";
 type ChatSession = { id: string; title: string; messages: ChatMessage[]; updatedAt: number; agent?: AgentId; provider?: ProviderId; pinned?: boolean; titleEdited?: boolean };
 const agents: { id: AgentId; icon: string; en: string; ar: string; desc: string }[] = [
@@ -19,9 +19,10 @@ const agents: { id: AgentId; icon: string; en: string; ar: string; desc: string 
   { id: "writer", icon: "✎", en: "Writer", ar: "كاتب ومحرر", desc: "Write and improve content" },
   { id: "analyst", icon: "◫", en: "Analyst", ar: "محلل", desc: "Reasoning and data analysis" },
   { id: "reasoner", icon: "✧", en: "Deep Reasoning Agent", ar: "وكيل التفكير العميق", desc: "Plan, solve, verify, and refine" },
-  { id: "educator", icon: "🎓", en: "Knowledge Tutor", ar: "المعلم المعرفي", desc: "Teach from a searchable learning library" }
+  { id: "educator", icon: "🎓", en: "Knowledge Tutor", ar: "المعلم المعرفي", desc: "Teach from a searchable learning library" },
+  { id: "multiagent", icon: "◎", en: "Multi-Agent", ar: "تنفيذ متعدد الوكلاء", desc: "Coordinate parallel specialist agents" }
 ];
-import { ArrowLeft, ArrowUp, Sparkles, Paperclip, Image as ImageIcon, Mic, Plus, Menu, MessageSquare, Compass, Code2, FileText, ChevronDown, Globe2, Zap, ShieldCheck, Layers3, X, User, Bot, LogOut, LockKeyhole, Search, Copy, Download, RotateCcw, FolderPlus, FileVideo, Music, ExternalLink, Trash2, Volume2, Pin, Pencil, Upload, Github, Facebook, Instagram, Youtube, GraduationCap, Settings2, Languages, Sun, Moon, Type, Eye, Network } from "lucide-react";
+import { ArrowLeft, ArrowUp, Sparkles, Paperclip, Image as ImageIcon, Mic, Plus, Menu, MessageSquare, Compass, Code2, FileText, ChevronDown, Globe2, Zap, ShieldCheck, Layers3, X, User, Bot, LogOut, LockKeyhole, Search, Copy, Download, RotateCcw, FolderPlus, FileVideo, Music, ExternalLink, Trash2, Volume2, Pin, Pencil, Upload, Github, Instagram, Youtube, GraduationCap, Settings2, Languages, Sun, Moon, Type, Eye, Network } from "lucide-react";
 
 const translations: Record<string, Record<string,string>> = {"en":{"newChat":"New conversation","workspace":"WORKSPACE","chat":"Chat","explore":"Explore","projects":"Projects","library":"Library","soon":"SOON","tagline":"THINK BEYOND","status":"Systems ready","signIn":"Sign in","headline":"Make room for","possible":"what's possible.","intro":"One thoughtful space for your questions, ideas, files, and the work that moves you forward.","placeholder":"Ask EMP AI anything...","attach":"Attach","image":"Image","voice":"Voice","pace":"Your workspace, your pace","enter":"Enter to send · Shift + Enter for a new line","start":"A GOOD PLACE TO START","developed":"Developed by Youssef Ali","you":"You","thinking":"EMP AI is thinking…"},"ar":{"newChat":"محادثة جديدة","workspace":"مساحة العمل","chat":"المحادثة","explore":"استكشف","projects":"المشروعات","library":"المكتبة","soon":"قريبًا","tagline":"فكّر أبعد","status":"الأنظمة جاهزة","signIn":"تسجيل الدخول","headline":"افسح المجال","possible":"لكل ما هو ممكن.","intro":"مساحة واحدة لأسئلتك وأفكارك وملفاتك وأعمالك التي تدفعك للأمام.","placeholder":"اسأل EMP AI عن أي شيء...","attach":"إرفاق","image":"صورة","voice":"صوت","pace":"مساحة عملك، وتيرتك","enter":"Enter للإرسال · Shift + Enter لسطر جديد","start":"مكان جيد للبدء","developed":"تطوير يوسف علي","you":"أنت","thinking":"يفكر EMP AI الآن…"},"fr":{"newChat":"Nouvelle conversation","workspace":"ESPACE DE TRAVAIL","chat":"Discussion","explore":"Explorer","projects":"Projets","library":"Bibliothèque","soon":"BIENTÔT","tagline":"VOIR PLUS LOIN","status":"Systèmes prêts","signIn":"Se connecter","headline":"Faites place à","possible":"tous les possibles.","intro":"Un espace pour vos questions, idées, fichiers et projets.","placeholder":"Demandez n’importe quoi à EMP AI…","attach":"Joindre","image":"Image","voice":"Voix","pace":"Votre espace, votre rythme","enter":"Entrée pour envoyer · Maj + Entrée pour une ligne","start":"UN BON POINT DE DÉPART","developed":"Développé par Youssef Ali","you":"Vous","thinking":"EMP AI réfléchit…"},"es":{"newChat":"Nueva conversación","workspace":"ESPACIO DE TRABAJO","chat":"Chat","explore":"Explorar","projects":"Proyectos","library":"Biblioteca","soon":"PRONTO","tagline":"PIENSA MÁS ALLÁ","status":"Sistemas listos","signIn":"Iniciar sesión","headline":"Haz espacio para","possible":"lo que es posible.","intro":"Un espacio para tus preguntas, ideas, archivos y proyectos.","placeholder":"Pregunta lo que quieras a EMP AI…","attach":"Adjuntar","image":"Imagen","voice":"Voz","pace":"Tu espacio, a tu ritmo","enter":"Enter para enviar · Shift + Enter para nueva línea","start":"UN BUEN LUGAR PARA EMPEZAR","developed":"Desarrollado por Youssef Ali","you":"Tú","thinking":"EMP AI está pensando…"},"de":{"newChat":"Neues Gespräch","workspace":"ARBEITSBEREICH","chat":"Chat","explore":"Entdecken","projects":"Projekte","library":"Bibliothek","soon":"BALD","tagline":"WEITERDENKEN","status":"Systeme bereit","signIn":"Anmelden","headline":"Schaffe Raum für","possible":"neue Möglichkeiten.","intro":"Ein Ort für Fragen, Ideen, Dateien und Projekte.","placeholder":"Frage EMP AI etwas…","attach":"Anhang","image":"Bild","voice":"Sprache","pace":"Dein Arbeitsbereich, dein Tempo","enter":"Enter zum Senden · Shift + Enter für neue Zeile","start":"EIN GUTER START","developed":"Entwickelt von Youssef Ali","you":"Du","thinking":"EMP AI denkt nach…"},"pt":{"newChat":"Nova conversa","workspace":"ESPAÇO DE TRABALHO","chat":"Conversa","explore":"Explorar","projects":"Projetos","library":"Biblioteca","soon":"EM BREVE","tagline":"PENSE ALÉM","status":"Sistemas prontos","signIn":"Entrar","headline":"Abra espaço para","possible":"o que é possível.","intro":"Um espaço para perguntas, ideias, arquivos e projetos.","placeholder":"Pergunte qualquer coisa ao EMP AI…","attach":"Anexar","image":"Imagem","voice":"Voz","pace":"Seu espaço, seu ritmo","enter":"Enter para enviar · Shift + Enter para nova linha","start":"UM BOM COMEÇO","developed":"Desenvolvido por Youssef Ali","you":"Você","thinking":"EMP AI está pensando…"},"hi":{"newChat":"नई बातचीत","workspace":"कार्यस्थल","chat":"चैट","explore":"खोजें","projects":"प्रोजेक्ट","library":"लाइब्रेरी","soon":"जल्द","tagline":"आगे सोचें","status":"सिस्टम तैयार","signIn":"साइन इन","headline":"जगह बनाएं","possible":"नई संभावनाओं के लिए।","intro":"आपके सवालों, विचारों, फ़ाइलों और काम के लिए एक जगह।","placeholder":"EMP AI से कुछ भी पूछें…","attach":"संलग्न करें","image":"छवि","voice":"आवाज़","pace":"आपका कार्यस्थल, आपकी गति","enter":"भेजने के लिए Enter · नई पंक्ति के लिए Shift + Enter","start":"शुरू करने के लिए अच्छी जगह","developed":"Youssef Ali द्वारा विकसित","you":"आप","thinking":"EMP AI सोच रहा है…"},"zh":{"newChat":"新对话","workspace":"工作区","chat":"聊天","explore":"探索","projects":"项目","library":"资料库","soon":"即将推出","tagline":"突破思维","status":"系统就绪","signIn":"登录","headline":"为可能性","possible":"留出空间。","intro":"集中处理问题、想法、文件和工作。","placeholder":"向 EMP AI 提问…","attach":"附件","image":"图片","voice":"语音","pace":"你的工作区，你的节奏","enter":"Enter 发送 · Shift + Enter 换行","start":"从这里开始","developed":"由 Youssef Ali 开发","you":"你","thinking":"EMP AI 正在思考…"},"ja":{"newChat":"新しい会話","workspace":"ワークスペース","chat":"チャット","explore":"探索","projects":"プロジェクト","library":"ライブラリ","soon":"近日公開","tagline":"その先を考える","status":"システム準備完了","signIn":"ログイン","headline":"可能性のために","possible":"余白をつくろう。","intro":"質問、アイデア、ファイル、仕事のための場所。","placeholder":"EMP AI に何でも聞いてください…","attach":"添付","image":"画像","voice":"音声","pace":"あなたの空間、あなたのペース","enter":"Enter で送信 · Shift + Enter で改行","start":"ここから始めよう","developed":"Youssef Ali 制作","you":"あなた","thinking":"EMP AI が考えています…"},"tr":{"newChat":"Yeni sohbet","workspace":"ÇALIŞMA ALANI","chat":"Sohbet","explore":"Keşfet","projects":"Projeler","library":"Kütüphane","soon":"YAKINDA","tagline":"ÖTESİNİ DÜŞÜN","status":"Sistemler hazır","signIn":"Giriş yap","headline":"Yer aç","possible":"mümkün olan her şeye.","intro":"Sorularınız, fikirleriniz, dosyalarınız ve işleriniz için tek alan.","placeholder":"EMP AI'ye her şeyi sor…","attach":"Ekle","image":"Görsel","voice":"Ses","pace":"Çalışma alanın, senin hızın","enter":"Göndermek için Enter · Yeni satır için Shift + Enter","start":"BAŞLAMAK İÇİN İYİ BİR YER","developed":"Youssef Ali tarafından geliştirildi","you":"Sen","thinking":"EMP AI düşünüyor…"}};
 const languageOptions=[{code:"auto",label:"🌐 Auto"},{code:"en",label:"English"},{code:"ar",label:"العربية"},{code:"fr",label:"Français"},{code:"es",label:"Español"},{code:"de",label:"Deutsch"},{code:"pt",label:"Português"},{code:"hi",label:"हिन्दी"},{code:"zh",label:"中文"},{code:"ja",label:"日本語"},{code:"tr",label:"Türkçe"}];
@@ -37,11 +38,16 @@ const suggestions = [
 export default function Home() {
   const supabase = getSupabaseBrowserClient();
   const [authUser,setAuthUser] = useState<SupabaseUser | null>(null);
+  const [isNativeApp,setIsNativeApp] = useState(false);
   const [authChecked,setAuthChecked] = useState(false);
   const [authOpen,setAuthOpen] = useState(false);
   const [authMode,setAuthMode] = useState<"signin"|"signup">("signin");
   const [authEmail,setAuthEmail] = useState("");
   const [authPassword,setAuthPassword] = useState("");
+  const [birthDate,setBirthDate] = useState("");
+  const [ageRequired,setAgeRequired] = useState(false);
+  const [ageBusy,setAgeBusy] = useState(false);
+  const [ageMessage,setAgeMessage] = useState("");
   const [authBusy,setAuthBusy] = useState(false);
   const [authMessage,setAuthMessage] = useState("");
   const [cloudReady,setCloudReady] = useState(false);
@@ -251,6 +257,41 @@ export default function Home() {
     localStorage.setItem("emp-ai-active-chat-id", activeChatId);
   }, [conversations, activeChatId, historyLoaded]);
 
+  useEffect(() => { setIsNativeApp(Capacitor.isNativePlatform()); }, []);
+
+  useEffect(() => {
+    if (!authUser) { setAgeRequired(false); return; }
+    const savedBirthDate = String(authUser.user_metadata?.birth_date || "");
+    setBirthDate(savedBirthDate);
+    const parsed = new Date(savedBirthDate + "T00:00:00Z");
+    const valid = /^\d{4}-\d{2}-\d{2}$/.test(savedBirthDate) && !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0,10) === savedBirthDate && parsed.getTime() <= Date.now();
+    setAgeRequired(!valid);
+  }, [authUser?.id, authUser?.user_metadata?.birth_date]);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !supabase) return;
+    let listener: { remove: () => Promise<void> } | undefined;
+    let cancelled = false;
+    (async () => {
+      const { App } = await import("@capacitor/app");
+      if (cancelled) return;
+      listener = await App.addListener("appUrlOpen", async ({ url }) => {
+        if (!url.startsWith("com.empai.app://auth/callback")) return;
+        try {
+          const code = new URL(url).searchParams.get("code");
+          if (!code) throw new Error("لم يصل رمز تسجيل الدخول من مزود الحساب.");
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+          const { Browser } = await import("@capacitor/browser");
+          await Browser.close().catch(() => undefined);
+        } catch (error) {
+          setAuthMessage(error instanceof Error ? error.message : "تعذر إكمال تسجيل الدخول.");
+        }
+      });
+    })().catch(error => setAuthMessage(error instanceof Error ? error.message : "تعذر تهيئة تسجيل الدخول الآمن."));
+    return () => { cancelled = true; void listener?.remove(); };
+  }, [supabase]);
+
   useEffect(() => {
     if (!supabase) {
       setAuthMessage("إعدادات تسجيل الدخول غير مكتملة. أضف NEXT_PUBLIC_SUPABASE_URL و NEXT_PUBLIC_SUPABASE_ANON_KEY في إعدادات النشر.");
@@ -266,6 +307,7 @@ export default function Home() {
     }).catch(() => { if (active) { setAuthUser(null); setAuthChecked(true); } });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setAuthUser(session?.user ?? null);
+      if (session) { setAuthOpen(false); setAuthPassword(""); setAuthMessage(""); }
       setAuthChecked(true);
       setCloudReady(false);
       if (!session) { setMessages([]); setStarted(false); }
@@ -422,36 +464,62 @@ export default function Home() {
     window.open(result.data.signedUrl, "_blank", "noopener,noreferrer");
   }
 
-  async function signInWithProvider(provider: "google" | "github" | "facebook") {
+  async function signInWithProvider(provider: "google" | "github") {
     if (!supabase) { setAuthMessage("إعدادات تسجيل الدخول غير مكتملة في Supabase."); return; }
     setAuthBusy(true);
     setAuthMessage("");
+    const native = Capacitor.isNativePlatform();
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}/`,
-          ...(provider === "github" ? { scopes: "read:user user:email" } : {}),
-          ...(provider === "facebook" ? { scopes: "email,public_profile" } : {})
+          redirectTo: native ? "com.empai.app://auth/callback" : `${window.location.origin}/`,
+          skipBrowserRedirect: native,
+          ...(provider === "github" ? { scopes: "read:user user:email" } : {})
         }
       });
-      if (error) setAuthMessage(error.message);
+      if (error) throw error;
+      if (native && data.url) {
+        const { Browser } = await import("@capacitor/browser");
+        await Browser.open({ url: data.url });
+      }
     } catch (e) {
       setAuthMessage(e instanceof Error ? e.message : "تعذر بدء تسجيل الدخول.");
+    } finally {
       setAuthBusy(false);
     }
   }
 
   async function submitAuth() {
     if (!supabase) { setAuthMessage("أضف إعدادات Supabase في Vercel أولًا."); return; }
+    if (authMode === "signup") {
+      const parsed = new Date(birthDate + "T00:00:00Z");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0,10) !== birthDate || parsed.getTime() > Date.now()) {
+        setAuthMessage("أدخل تاريخ ميلاد صحيحًا للمتابعة."); return;
+      }
+    }
     setAuthBusy(true); setAuthMessage("");
     const result = authMode === "signup"
-      ? await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword, options: { emailRedirectTo: `${window.location.origin}/` } })
+      ? await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword, options: { data: { birth_date: birthDate }, emailRedirectTo: `${window.location.origin}/` } })
       : await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
     setAuthBusy(false);
     if (result.error) { setAuthMessage(result.error.message); return; }
     if (authMode === "signup" && !result.data.session) setAuthMessage("تم إنشاء الحساب. راجع بريدك لتأكيد التسجيل، ثم سجّل الدخول.");
     else { setAuthOpen(false); setAuthPassword(""); setAuthMessage(""); }
+  }
+
+  async function saveBirthDate() {
+    if (!supabase || !authUser) return;
+    const parsed = new Date(birthDate + "T00:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0,10) !== birthDate || parsed.getTime() > Date.now()) {
+      setAgeMessage("أدخل تاريخ ميلاد صحيحًا."); return;
+    }
+    setAgeBusy(true); setAgeMessage("");
+    const { data, error } = await supabase.auth.updateUser({ data: { birth_date: birthDate } });
+    setAgeBusy(false);
+    if (error) { setAgeMessage(error.message); return; }
+    if (data.user) setAuthUser(data.user);
+    setAgeRequired(false);
   }
 
   async function signOut() {
@@ -713,6 +781,8 @@ export default function Home() {
       return;
     }
 
+    if (!authUser.user_metadata?.birth_date) { setAgeRequired(true); setError("أكمل تاريخ الميلاد أولًا للمتابعة."); return; }
+
     setBusy(true);
     setError("");
     try {
@@ -912,7 +982,7 @@ export default function Home() {
     }
   }
 
-  const experienceClass = Capacitor.isNativePlatform() ? "native-experience" : "web-experience";
+  const experienceClass = isNativeApp ? "native-experience" : "web-experience";
   if (!authChecked) return <main className={`auth-gate ${experienceClass}`} dir="auto"><div className="auth-gate-card"><div className="auth-mark"><Sparkles size={21}/></div><h1>EMP AI</h1><p>جارٍ التحقق من تسجيل الدخول…</p></div></main>;
   if (!authUser) return (
     <main className={`emp-landing ${experienceClass}`} dir="rtl" lang="ar">
@@ -962,13 +1032,14 @@ export default function Home() {
           <div className="landing-social-auth">
             <button disabled={authBusy} onClick={()=>signInWithProvider("google")}>Google</button>
             <button disabled={authBusy} onClick={()=>signInWithProvider("github")}><Github size={16}/> GitHub</button>
-            <button disabled={authBusy} onClick={()=>signInWithProvider("facebook")}><Facebook size={16}/> Facebook</button>
+
           </div>
           <div className="landing-auth-divider"><span>أو بالبريد الإلكتروني</span></div>
           <label>البريد الإلكتروني<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label>
+          {authMode === "signup" && <label>تاريخ الميلاد<input type="date" value={birthDate} max={new Date().toISOString().slice(0,10)} onChange={e=>setBirthDate(e.target.value)} required/></label>}
           <label>كلمة المرور<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="6 أحرف على الأقل" autoComplete={authMode === "signup" ? "new-password" : "current-password"}/></label>
           {authMessage && <div className="auth-message">{authMessage}</div>}
-          <button className="auth-submit" disabled={authBusy || !authEmail.trim() || authPassword.length < 6 || !supabase} onClick={submitAuth}>{authBusy ? "جارٍ التحقق…" : authMode === "signup" ? "إنشاء حساب" : "تسجيل الدخول"}</button>
+          <button className="auth-submit" disabled={authBusy || !authEmail.trim() || authPassword.length < 6 || !supabase || (authMode === "signup" && !birthDate)} onClick={submitAuth}>{authBusy ? "جارٍ التحقق…" : authMode === "signup" ? "إنشاء حساب" : "تسجيل الدخول"}</button>
           <button className="auth-switch" onClick={()=>{setAuthMode(authMode === "signup" ? "signin" : "signup");setAuthMessage("");}}>{authMode === "signup" ? "لديك حساب بالفعل؟ سجّل الدخول" : "مستخدم جديد؟ أنشئ حسابًا"}</button>
           {!supabase && <small className="auth-config-note">خدمة تسجيل الدخول غير مضبوطة بعد. يلزم إعداد Supabase.</small>}
         </section>
@@ -996,53 +1067,29 @@ export default function Home() {
       <div className="side-bottom"><a className="learn-link" href="/study"><span className="learn-icon"><GraduationCap size={19}/></span><span className="learn-copy"><b>Study Space</b><small>EMP Learn · AI Tutor</small></span><ExternalLink size={13}/></a><a className="learn-link" href="https://emp-learn.vercel.app/" target="_blank" rel="noreferrer"><span className="learn-icon"><GraduationCap size={19}/></span><span className="learn-copy"><b>EMP Learn</b><small>Learning platform</small></span><ExternalLink size={13}/></a><div className="social-block"><span className="social-caption">CONNECT WITH EMP</span><div className="social-links"><a href="https://www.instagram.com/emp.learn/" target="_blank" rel="noreferrer" aria-label="EMP Learn Instagram"><Instagram size={16}/></a><a href="https://www.youtube.com/@EMPLearn" target="_blank" rel="noreferrer" aria-label="EMP Learn YouTube"><Youtube size={16}/></a><a href="https://github.com/youssefali-sudo" target="_blank" rel="noreferrer" aria-label="EMP AI GitHub"><Github size={16}/></a></div></div><div className="profile profile-featured"><div className="avatar profile-avatar">{authUser?.email?.slice(0,1).toUpperCase() || "Y"}</div><div className="profile-details"><b>{authUser?.user_metadata?.full_name || authUser?.user_metadata?.name || "Youssef Ali"}</b><small><Github size={11}/> <a href="https://github.com/youssefali-sudo" target="_blank" rel="noreferrer">@youssefali-sudo</a></small><em>{authUser?.email || "EMP AI · Founder"}</em></div><a className="profile-github" href="https://github.com/youssefali-sudo" target="_blank" rel="noreferrer" aria-label="Open GitHub profile"><ExternalLink size={14}/></a></div></div>
     </aside>
     {menu&&<button className="scrim" onClick={()=>setMenu(false)} aria-label="Close menu"/>}
+    {isNativeApp && <nav className="native-bottom-nav" aria-label="تنقل التطبيق"><button className={workspaceView==="chat"?"active":""} onClick={()=>{setWorkspaceView("chat");setMenu(false);}}><MessageSquare size={19}/><span>المحادثة</span></button><button className={workspaceView==="projects"?"active":""} onClick={()=>{setWorkspaceView("projects");setMenu(false);}}><Layers3 size={19}/><span>المشروعات</span></button><button className={workspaceView==="library"?"active":""} onClick={()=>{setWorkspaceView("library");setMenu(false);}}><FileText size={19}/><span>المكتبة</span></button><button onClick={()=>setSettingsOpen(true)}><Settings2 size={19}/><span>الإعدادات</span></button></nav>}
     <section className="main-area">
       
       <header className="topbar"><button className="menu-toggle" onClick={()=>setMenu(true)}><Menu size={20}/></button><div className="crumb">Workspace <span>/</span> <b>{started?locale.chat:locale.newChat}</b></div><div className="top-actions"><span className="status"><span/> {locale.status}</span><button className="icon-button settings-trigger" onClick={()=>setSettingsOpen(true)} aria-label="Open settings" title="Settings"><Settings2 size={16}/></button><label className="language-picker" aria-label="Language"><Globe2 size={16}/><select value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.code} value={option.code}>{option.label}</option>)}</select></label>{authUser ? <button className="sign-in" onClick={signOut}><LogOut size={14}/> {authUser.email?.split("@")[0] || "Account"}</button> : <button className="sign-in" onClick={()=>{setAuthOpen(true);setAuthMessage("");}}><LockKeyhole size={14}/> {locale.signIn}</button>}</div></header>
       <div className={started?"content chat-content":"content"}>
         {!started&&<><div className="hero-orb orb-one"/><div className="hero-orb orb-two"/><div className="hero-orb orb-three"/></>}
         {workspaceView === "chat" && <div className={started?"hero chat-hero":"hero"}>
-          {!started&&<div className="hero-intro emp-welcome">
-            <div className="welcome-copy">
-              <div className="eyebrow"><span className="eyebrow-spark"><Sparkles size={13}/></span> EMP CORE <span className="eyebrow-line"/></div>
-              <div className="welcome-kicker">{activeLanguage==="ar"?"مساعدك الدراسي الذكي":"YOUR AI STUDY ASSISTANT"}</div>
-              <h1>{activeLanguage==="ar"?"مرحبًا بك في":"Welcome to"}<br/><span>EMP AI</span></h1>
-              <p className="hero-copy">{activeLanguage==="ar"?"مدرسك الذكي للشرح خطوة بخطوة، حل المسائل، تلخيص الدروس، والاستعداد للامتحانات. اختر المادة وابدأ سؤالك.":"Your AI study partner for step-by-step explanations, problem solving, lesson summaries, and exam preparation."}</p>
-              <div className="welcome-trust"><span><i/> {activeLanguage==="ar"?"مدرسك متاح للمساعدة":"Your study tutor is ready"}</span><span>✳ {activeLanguage==="ar"?"شرح · حل · مراجعة":"LEARN · SOLVE · REVIEW"}</span></div>
+          {!started&&<div className="mash-start">
+            <div className="mash-start-top">
+              <div className="mash-avatar" role="img" aria-label="MASH assistant mascot"/>
+              <div className="mash-start-copy">
+                <span className="mash-eyebrow">EMP AI · MASH</span>
+                <h1>{activeLanguage==="ar"?"أهلاً، أنا MASH":"Hello, I'm MASH"}</h1>
+                <p>{activeLanguage==="ar"?"اسألني أي شيء، أو اختر وكيلاً متخصصاً لبدء محادثتك.":"Ask anything, or choose a specialist agent to get started."}</p>
+              </div>
             </div>
-            <div className="hero-visual" aria-hidden="true">
-              <div className="visual-halo halo-a"/><div className="visual-halo halo-b"/>
-              <svg viewBox="0 0 520 360" role="presentation" focusable="false">
-                <defs>
-                  <linearGradient id="empOrb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7dd3fc"/><stop offset=".48" stopColor="#6478ff"/><stop offset="1" stopColor="#bd8aff"/></linearGradient>
-                  <linearGradient id="empGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1d3b78"/><stop offset="1" stopColor="#111a3d"/></linearGradient>
-                  <linearGradient id="empLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#54d9ef"/><stop offset="1" stopColor="#9d83ff"/></linearGradient>
-                  <filter id="empGlow"><feGaussianBlur stdDeviation="12"/></filter>
-                </defs>
-                <ellipse cx="260" cy="310" rx="150" ry="22" fill="#4169e1" opacity=".18" filter="url(#empGlow)"/>
-                <ellipse cx="260" cy="300" rx="150" ry="25" fill="none" stroke="#5575c8" strokeOpacity=".38" strokeWidth="1.5"/>
-                <ellipse cx="260" cy="300" rx="105" ry="15" fill="none" stroke="#55d5e7" strokeOpacity=".45"/>
-                <path d="M105 180 C120 48 400 35 420 180" fill="none" stroke="url(#empLine)" strokeOpacity=".45" strokeWidth="2" strokeDasharray="5 9"/>
-                <circle cx="108" cy="178" r="5" fill="#68dff0"/><circle cx="418" cy="178" r="5" fill="#a58aff"/>
-                <circle cx="260" cy="156" r="100" fill="#527bff" opacity=".12" filter="url(#empGlow)"/>
-                <rect x="155" y="87" width="210" height="170" rx="48" fill="url(#empGlass)" stroke="#6e9cff" strokeOpacity=".72" strokeWidth="2"/>
-                <rect x="168" y="100" width="184" height="144" rx="38" fill="none" stroke="#b9d4ff" strokeOpacity=".16"/>
-                <path d="M260 58 V83" stroke="#75dff0" strokeWidth="4" strokeLinecap="round"/>
-                <circle cx="260" cy="49" r="10" fill="#71e3ed" stroke="#d9fbff" strokeWidth="3"/>
-                <circle cx="215" cy="157" r="13" fill="#7de6f1"/><circle cx="305" cy="157" r="13" fill="#a995ff"/>
-                <circle cx="215" cy="157" r="4" fill="#17234b"/><circle cx="305" cy="157" r="4" fill="#17234b"/>
-                <path d="M224 198 Q260 224 296 198" fill="none" stroke="#8ce7f2" strokeWidth="5" strokeLinecap="round"/>
-                <rect x="205" y="264" width="110" height="12" rx="6" fill="#567bd6" opacity=".8"/>
-                <path d="M192 276 L165 296 M328 276 L355 296" stroke="#6b8de0" strokeWidth="8" strokeLinecap="round"/>
-                <circle cx="126" cy="91" r="17" fill="#162a58" stroke="#62d8ed"/><path d="M119 91h14m-7-7v14" stroke="#8eeaf4" strokeWidth="2" strokeLinecap="round"/>
-                <circle cx="394" cy="85" r="19" fill="#24204f" stroke="#a88aff"/><path d="M394 74l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#c6b5ff"/>
-                <rect x="67" y="220" width="85" height="36" rx="12" fill="#12234c" stroke="#436bbd"/><circle cx="83" cy="238" r="4" fill="#63e0ed"/><path d="M95 238h43" stroke="#8faeea" strokeWidth="3" strokeLinecap="round"/>
-                <rect x="370" y="220" width="85" height="36" rx="12" fill="#1b1d4b" stroke="#7865c5"/><path d="M385 238h50" stroke="#a99aff" strokeWidth="3" strokeLinecap="round"/>
-                <path d="M80 130l5-12 5 12 12 5-12 5-5 12-5-12-12-5z" fill="#77e0ee" opacity=".8"/>
-                <path d="M425 145l4-9 4 9 9 4-9 4-4 9-4-9-9-4z" fill="#b59bff" opacity=".8"/>
-              </svg>
-              <div className="visual-caption"><span className="visual-pulse"/> EMP AI <small>THINK BEYOND</small></div>
+            <div className="mash-agent-heading">{activeLanguage==="ar"?"اختر الوكيل المناسب":"CHOOSE YOUR AGENT"}</div>
+            <div className="mash-agent-list" role="group" aria-label="Choose an AI agent">
+              {agents.map(agent=><button type="button" key={agent.id} className={selectedAgent===agent.id?"mash-agent-chip selected":"mash-agent-chip"} onClick={()=>setSelectedAgent(agent.id)} aria-pressed={selectedAgent===agent.id}>
+                <span className="mash-agent-icon">{agent.icon}</span><span>{activeLanguage==="ar"?agent.ar:agent.en}</span>{selectedAgent===agent.id&&<span className="mash-agent-check">✓</span>}
+              </button>)}
             </div>
+            <div className="mash-start-note"><span className="mash-live-dot"/> {activeLanguage==="ar"?"الوكلاء جاهزون — محادثاتك محفوظة مع حسابك":"Agents ready · Your chats stay synced with your account"}</div>
           </div>}
           {started&&<div className="conversation" aria-live="polite">
             <div className="conversation-toolbar"><button type="button" className="chat-back-mobile" onClick={()=>setMenu(true)} aria-label="الرجوع إلى قائمة المحادثات" title="الرجوع إلى قائمة المحادثات"><ArrowLeft size={17}/><span>رجوع</span></button><span>{messages.length} messages</span><div className="toolbar-actions"><button onClick={exportConversation} disabled={!messages.length}><Download size={14}/> Export chat</button><button onClick={exportAllChats} disabled={!conversations.length}><Download size={14}/> Backup all</button><label className="import-backup"><Upload size={14}/> Import<input type="file" accept=".json,application/json" hidden onChange={e=>{importAllChats(e.target.files?.[0]);e.currentTarget.value="";}}/></label></div></div>
@@ -1104,6 +1151,7 @@ export default function Home() {
         </div>
       </div>
       <footer className="settings-foot settings-foot-pro"><span><ShieldCheck size={14}/> {activeLanguage==="ar"?"تُحفظ تفضيلاتك على هذا الجهاز تلقائيًا.":"Your preferences are saved on this device."}</span><button onClick={()=>setSettingsOpen(false)}>{activeLanguage==="ar"?"تم":"Done"} <ArrowUp size={14}/></button></footer>
-    </section></div>}{authOpen && <div className="auth-backdrop" role="presentation" onClick={()=>setAuthOpen(false)}><section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e=>e.stopPropagation()}><button className="auth-close" onClick={()=>setAuthOpen(false)} aria-label="Close"><X size={18}/></button><div className="auth-mark"><Sparkles size={21}/></div><h2 id="auth-title">{authMode==="signup"?"Create your EMP AI account":"Welcome back"}</h2><p>{authMode==="signup"?"Your conversations will sync across devices.":"Sign in to sync your conversations across devices."}</p><div className="auth-oauth"><button type="button" disabled={authBusy||!supabase} onClick={()=>signInWithProvider("google")}><span className="oauth-google">G</span><span>Continue with Google</span></button><button type="button" disabled={authBusy||!supabase} onClick={()=>signInWithProvider("github")}><Github size={18}/><span>Continue with GitHub</span></button><button type="button" disabled={authBusy||!supabase} onClick={()=>signInWithProvider("facebook")}><Facebook size={18}/><span>Continue with Facebook</span></button></div><div className="auth-divider"><span>OR CONTINUE WITH EMAIL</span></div><label>Email<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label><label>Password<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="At least 6 characters" autoComplete={authMode==="signup"?"new-password":"current-password"}/></label>{authMessage&&<div className="auth-message">{authMessage}</div>}<button className="auth-submit" disabled={authBusy||!authEmail.trim()||authPassword.length<6} onClick={submitAuth}>{authBusy?"Please wait…":authMode==="signup"?"Create account":"Sign in"}</button><button className="auth-switch" onClick={()=>{setAuthMode(authMode==="signup"?"signin":"signup");setAuthMessage("");}}>{authMode==="signup"?"Already have an account? Sign in":"New to EMP AI? Create an account"}</button>{!supabase&&<small className="auth-config-note">Supabase environment variables are not configured yet.</small>}</section></div>}
+    </section></div>}{authOpen && <div className="auth-backdrop" role="presentation" onClick={()=>setAuthOpen(false)}><section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e=>e.stopPropagation()}><button className="auth-close" onClick={()=>setAuthOpen(false)} aria-label="Close"><X size={18}/></button><div className="auth-mark"><Sparkles size={21}/></div><h2 id="auth-title">{authMode==="signup"?"Create your EMP AI account":"Welcome back"}</h2><p>{authMode==="signup"?"Your conversations will sync across devices.":"Sign in to sync your conversations across devices."}</p><div className="auth-oauth"><button type="button" disabled={authBusy||!supabase} onClick={()=>signInWithProvider("google")}><span className="oauth-google">G</span><span>Continue with Google</span></button><button type="button" disabled={authBusy||!supabase} onClick={()=>signInWithProvider("github")}><Github size={18}/><span>Continue with GitHub</span></button></div><div className="auth-divider"><span>OR CONTINUE WITH EMAIL</span></div><label>Email<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/></label><label>Password<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="At least 6 characters" autoComplete={authMode==="signup"?"new-password":"current-password"}/></label>{authMessage&&<div className="auth-message">{authMessage}</div>}<button className="auth-submit" disabled={authBusy||!authEmail.trim()||authPassword.length<6} onClick={submitAuth}>{authBusy?"Please wait…":authMode==="signup"?"Create account":"Sign in"}</button><button className="auth-switch" onClick={()=>{setAuthMode(authMode==="signup"?"signin":"signup");setAuthMessage("");}}>{authMode==="signup"?"Already have an account? Sign in":"New to EMP AI? Create an account"}</button>{!supabase&&<small className="auth-config-note">Supabase environment variables are not configured yet.</small>}</section></div>}
+  {ageRequired && authUser && <div className="auth-backdrop age-gate-backdrop" role="presentation"><section className="auth-modal age-gate-modal" role="dialog" aria-modal="true" aria-labelledby="age-gate-title"><div className="auth-mark"><ShieldCheck size={21}/></div><h2 id="age-gate-title">أكمل بيانات العمر</h2><p>أدخل تاريخ ميلادك لتفعيل إعدادات الأمان المناسبة لعمرك. لن تتمكن من إرسال الرسائل قبل إكمال هذه الخطوة.</p><label>تاريخ الميلاد<input type="date" value={birthDate} max={new Date().toISOString().slice(0,10)} onChange={e=>setBirthDate(e.target.value)} required/></label>{ageMessage&&<div className="auth-message">{ageMessage}</div>}<button className="auth-submit" disabled={ageBusy||!birthDate} onClick={saveBirthDate}>{ageBusy?"جارٍ الحفظ…":"حفظ ومتابعة"}</button></section></div>}
   </main>;
 }

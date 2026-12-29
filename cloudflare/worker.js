@@ -107,22 +107,50 @@ function isStemQuestion(text) {
   return /[=±×÷√∑∫<>]/.test(value) || /(?:sin|cos|tan|log|ln)\s*\(/i.test(value) || /\d\s*(?:[+*/^=×÷-]|%)/.test(value) || keywords.some((keyword) => lower.includes(keyword));
 }
 
-async function verifySupabaseUser(request, env) {
+async function getSupabaseUser(request, env) {
   const authorization = request.headers.get("Authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
-  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  let supabaseUrl = "";
+  try { supabaseUrl = new URL(String(env.SUPABASE_URL || "")).origin; } catch { return null; }
   const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || "");
-  if (!token || !supabaseUrl || !publishableKey) return false;
+  if (!token || !supabaseUrl || !publishableKey) return null;
   try {
     const response = await fetch(supabaseUrl + "/auth/v1/user", {
       method: "GET",
       headers: { "apikey": publishableKey, "Authorization": "Bearer " + token },
       signal: AbortSignal.timeout(6000)
     });
-    return response.ok;
+    if (!response.ok) return null;
+    const user = await response.json();
+    return user && typeof user.id === "string" ? user : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function ageFromBirthDate(value) {
+  const birthDate = String(value || "");
+  if (birthDate.length !== 10 || birthDate[4] !== "-" || birthDate[7] !== "-") return null;
+  const birth = new Date(birthDate + "T00:00:00Z");
+  if (Number.isNaN(birth.getTime()) || birth.toISOString().slice(0, 10) !== birthDate || birth.getTime() > Date.now()) return null;
+  const now = new Date();
+  let age = now.getUTCFullYear() - birth.getUTCFullYear();
+  const beforeBirthday = now.getUTCMonth() < birth.getUTCMonth() || (now.getUTCMonth() === birth.getUTCMonth() && now.getUTCDate() < birth.getUTCDate());
+  if (beforeBirthday) age -= 1;
+  return age >= 0 && age <= 120 ? age : null;
+}
+
+function minorMessageBlockReason(value) {
+  const text = String(value || "");
+  const createIntent = /(اكتب|اكتبلي|اكتب لي|صغ|جهز|جهّز|ابعت|ابعث|ارسل|أرسل|اكتب رسالة|صمم|أنشئ|انشئ|write|draft|compose|send|create|generate)/i.test(text);
+  if (!createIntent) return null;
+  const educationalIntent = /(توعية|الوقاية|تعريف|معلومات|شرح|بحث|مقال|دراسة|مكافحة|الإبلاغ|الابلاغ|prevent|prevention|awareness|education|educational|explain|essay|report|safety)/i.test(text);
+  const sexual = /(porn(?:ography)?|xxx|nudes?|explicit sexual|إباحي|اباحي|إباحية|اباحية|محتوى جنسي صريح|صور عارية|بورنو)/i.test(text);
+  if (sexual && !educationalIntent) return "sexual";
+  const messageIntent = /(رسالة|نص|رد|تعليق|منشور|message|text|reply|comment|post)/i.test(text);
+  const targetedHarm = /(hate speech|threaten|threatening|harass|harassment|bully|bullying|humiliate|blackmail|doxx|threat|insult|كراهية|خطاب كراهية|تهديد|هدد|تحرش|تنمر|ابتزاز|إهانة|اهانة|شتيمة|اشتم|إذلال|اذلال)/i.test(text);
+  if (targetedHarm && messageIntent && !educationalIntent) return "targeted_harm";
+  return null;
 }
 
 function rateLimit(request) {
@@ -144,7 +172,8 @@ const agentPrompts = {
   writer: "You are EMP AI Writer, an expert writing and editing assistant. Produce clear, natural, audience-aware writing, preserve the requested language and tone, and do not invent facts.",
   analyst: "You are EMP AI Analyst, a structured reasoning and data-analysis assistant. Identify assumptions, explain calculations, compare options, and clearly label estimates and limitations.",
   reasoner: "You are EMP AI Deep Reasoning Agent. Solve difficult tasks with careful multi-step analysis, check assumptions and edge cases, verify calculations, and provide a clear final explanation. Keep private reasoning private; show only concise rationale, key steps, and the answer.",
-  educator: "You are EMP AI Knowledge Tutor, an expert multilingual teacher. Use supplied knowledge excerpts as a trusted starting point, explain concepts from first principles, define terms, give worked examples, correct misconceptions, and finish with a short practice question when useful. If excerpts do not contain the answer, rely on established knowledge but clearly distinguish it from the supplied references."
+  educator: "You are EMP AI Knowledge Tutor, an expert multilingual teacher. Use supplied knowledge excerpts as a trusted starting point, explain concepts from first principles, define terms, give worked examples, correct misconceptions, and finish with a short practice question when useful. If excerpts do not contain the answer, rely on established knowledge but clearly distinguish it from the supplied references.",
+  multiagent: "You are EMP AI Multi-Agent Coordinator. Coordinate parallel specialist analysis, separate research, planning, risks, and verification, then synthesize a practical answer. You only have the capabilities explicitly provided in this request and conversation; never claim to browse websites, control apps, send messages, modify GitHub, or execute external actions unless a real tool result is supplied."
 };
 
 export default {
@@ -162,7 +191,10 @@ export default {
     if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, { status: 405 }, origin);
     if (!origin) return jsonResponse({ error: "Forbidden" }, { status: 403 }, origin);
     if (!rateLimit(request)) return jsonResponse({ error: "طلبات كثيرة خلال دقيقة. انتظر قليلًا ثم حاول مجددًا." }, { status: 429 }, origin);
-    if (!(await verifySupabaseUser(request, env))) return jsonResponse({ error: "يجب تسجيل الدخول بحساب EMP AI صالح لاستخدام المحرك." }, { status: 401 }, origin);
+    const authenticatedUser = await getSupabaseUser(request, env);
+    if (!authenticatedUser) return jsonResponse({ error: "يجب تسجيل الدخول بحساب EMP AI صالح لاستخدام المحرك." }, { status: 401 }, origin);
+    const userAge = ageFromBirthDate(authenticatedUser.user_metadata?.birth_date);
+    if (userAge === null) return jsonResponse({ error: "أكمل تاريخ ميلادك من حساب EMP AI قبل استخدام المحرك.", code: "AGE_PROFILE_REQUIRED" }, { status: 403 }, origin);
 
     try {
       const body = await request.json();
@@ -183,6 +215,14 @@ export default {
       if (!message) return jsonResponse({ error: "Write a message first." }, { status: 400 }, origin);
       if (message.length > 12000) return jsonResponse({ error: "Message is too long." }, { status: 413 }, origin);
       const fileText = typeof body?.fileText === "string" ? body.fileText.slice(0, 18000) : "";
+      if (userAge < 18) {
+        const priorUserText = Array.isArray(body?.messages)
+          ? body.messages.filter((item) => item?.role === "user" && typeof item.content === "string").slice(-4).map((item) => item.content).join("\\n")
+          : "";
+        const blocked = minorMessageBlockReason([message, fileText, priorUserText].join("\\n"));
+        if (blocked === "sexual") return jsonResponse({ error: "تم منع إرسال هذا الطلب لأن الحساب مسجّل لشخص أقل من 18 سنة. لا يمكن إنشاء أو إرسال محتوى إباحي أو جنسي صريح.", code: "MINOR_SEXUAL_CONTENT_BLOCKED" }, { status: 422 }, origin);
+        if (blocked === "targeted_harm") return jsonResponse({ error: "تم منع إرسال هذا الطلب لأنه يطلب صياغة رسالة كراهية أو تهديد أو تحرش أو إساءة موجّهة لشخص.", code: "MINOR_HARMFUL_MESSAGE_BLOCKED" }, { status: 422 }, origin);
+      }
       const studySubject = typeof body?.studySubject === "string" ? body.studySubject.trim().slice(0, 60) : "عام / كل المواد";
       const knowledge = typeof body?.knowledge === "string" ? body.knowledge.slice(0, 14000) : "";
       const images = Array.isArray(body?.images) ? body.images.filter((image) => typeof image === "string" && /^data:image[/](png|jpeg|jpg|webp|gif);base64,/.test(image) && image.length <= 5_500_000).slice(0, 4) : [];
@@ -224,8 +264,39 @@ SCIENTIFIC ACCURACY: For mathematics, physics, chemistry, and numerical problems
         (responseLanguage === "auto" ? "Reply in the language of the latest user message." : "Reply in language code " + responseLanguage + ".") +
         (detailLevel === "concise" ? " Be concise but retain essential steps." : detailLevel === "detailed" ? " Give thorough structured explanations with examples when useful." : " Use balanced detail.") +
         (visualMode ? " Add a simple labeled text diagram only when it materially helps; do not claim to create an image." : "");
-      const finalSystemPrompt = systemPrompt + studyModeInstructions + preferenceInstructions;
+      const minorSafetyInstructions = userAge < 18 ? `
+MINOR SAFETY POLICY: The authenticated account belongs to a user under 18. Keep all replies age-appropriate. Never produce pornography, explicit sexual content, sexualized material involving minors, targeted hate, harassment, threats, bullying, blackmail, or abusive messages aimed at a person or group. If asked about these topics for education or safety, provide brief, non-graphic prevention-focused information and support. Do not help bypass these protections.
+` : "";
+      const finalSystemPrompt = systemPrompt + studyModeInstructions + preferenceInstructions + minorSafetyInstructions;
       const requestMessages = [{ role: "system", content: finalSystemPrompt }, ...history];
+      if (agent === "multiagent" && requestedProvider === "cloudflare") {
+        const specialistModel = images.length ? "@cf/meta/llama-4-scout-17b-16e-instruct" : "@cf/zai-org/glm-4.7-flash";
+        const [researchResult, planningResult] = await Promise.all([
+          env.AI.run(specialistModel, {
+            messages: [...requestMessages, { role: "user", content: "Act as the research and evidence specialist. Analyze the user's exact request. Extract known facts, assumptions, unknowns, and useful information from only the supplied conversation, files, and reference excerpts. Do not browse or invent external results. Return concise findings and source limitations." }],
+            max_completion_tokens: 1100,
+            temperature: 0.25
+          }),
+          env.AI.run(specialistModel, {
+            messages: [...requestMessages, { role: "user", content: "Act as the task planner and implementation specialist. Break the user's request into ordered actionable steps. Identify dependencies, risks, required permissions, and which steps can run in parallel. Only use capabilities actually available in this request; do not claim to execute external actions." }],
+            max_completion_tokens: 1100,
+            temperature: 0.25
+          })
+        ]);
+        const researchText = extractText(researchResult);
+        const planningText = extractText(planningResult);
+        const synthesis = await env.AI.run(specialistModel, {
+          messages: [
+            { role: "system", content: "You are EMP AI's final coordinator. Combine two independent specialist reports into one accurate, useful answer in the user's language. Resolve contradictions, preserve uncertainty, and clearly distinguish completed work from recommendations or actions that still require integrations or permission. Never claim a website was searched, an app was controlled, a message was sent, or a repository was changed unless a real tool result confirms it." },
+            { role: "user", content: "Original request:\\n" + message + "\\n\\nResearch specialist report:\\n" + researchText + "\\n\\nPlanning specialist report:\\n" + planningText + "\\n\\nSupplied reference material:\\n" + referenceKnowledge.slice(0, 9000) }
+          ],
+          max_completion_tokens: 1900,
+          temperature: 0.25
+        });
+        const coordinatedText = extractText(synthesis);
+        if (!coordinatedText) throw new Error("MULTI_AGENT_EMPTY_RESPONSE");
+        return jsonResponse({ text: coordinatedText, model: specialistModel, provider: "cloudflare-workers-ai", agent, orchestration: { specialists: 2, synthesis: true } }, {}, origin);
+      }
       if (requestedProvider !== "cloudflare") {
         const external = await runExternalChat(requestedProvider, requestMessages, env, agent);
         return jsonResponse({ text: external.text, model: external.model, provider: external.provider, usage: null }, {}, origin);
