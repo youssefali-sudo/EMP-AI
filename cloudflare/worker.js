@@ -110,7 +110,7 @@ function isStemQuestion(text) {
 async function getSupabaseUser(request, env) {
   const authorization = request.headers.get("Authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
-  const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\\/+$/, "");
+  const supabaseUrl = new URL(String(env.SUPABASE_URL || "")).origin;
   const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || "");
   if (!token || !supabaseUrl || !publishableKey) return null;
   try {
@@ -129,7 +129,7 @@ async function getSupabaseUser(request, env) {
 
 function ageFromBirthDate(value) {
   const birthDate = String(value || "");
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate)) return null;
+  if (birthDate.length !== 10 || birthDate[4] !== "-" || birthDate[7] !== "-") return null;
   const birth = new Date(birthDate + "T00:00:00Z");
   if (Number.isNaN(birth.getTime()) || birth.toISOString().slice(0, 10) !== birthDate || birth.getTime() > Date.now()) return null;
   const now = new Date();
@@ -258,7 +258,9 @@ SCIENTIFIC ACCURACY: For mathematics, physics, chemistry, and numerical problems
         (responseLanguage === "auto" ? "Reply in the language of the latest user message." : "Reply in language code " + responseLanguage + ".") +
         (detailLevel === "concise" ? " Be concise but retain essential steps." : detailLevel === "detailed" ? " Give thorough structured explanations with examples when useful." : " Use balanced detail.") +
         (visualMode ? " Add a simple labeled text diagram only when it materially helps; do not claim to create an image." : "");
-      const minorSafetyInstructions = userAge < 18 ? "\\n\\nMINOR SAFETY POLICY: The authenticated account belongs to a user under 18. Keep all replies age-appropriate. Never produce pornography, explicit sexual content, sexualized material involving minors, targeted hate, harassment, threats, bullying, blackmail, or abusive messages aimed at a person or group. If asked about these topics for education or safety, provide brief, non-graphic prevention-focused information and support. Do not help bypass these protections." : "";
+      const minorSafetyInstructions = userAge < 18 ? `
+MINOR SAFETY POLICY: The authenticated account belongs to a user under 18. Keep all replies age-appropriate. Never produce pornography, explicit sexual content, sexualized material involving minors, targeted hate, harassment, threats, bullying, blackmail, or abusive messages aimed at a person or group. If asked about these topics for education or safety, provide brief, non-graphic prevention-focused information and support. Do not help bypass these protections.
+` : "";
       const finalSystemPrompt = systemPrompt + studyModeInstructions + preferenceInstructions + minorSafetyInstructions;
       const requestMessages = [{ role: "system", content: finalSystemPrompt }, ...history];
       if (agent === "multiagent" && requestedProvider === "cloudflare") {
